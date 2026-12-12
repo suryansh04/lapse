@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { ApiError } from '../utils/ApiError.js';
 
 const REQUEST_PARTS = ['params', 'query', 'body'];
-// A route without query fields still rejects unknown ones (API rule: 400 for unknown parameters).
+// Routes with no query params still reject unknown ones.
 const NO_QUERY = z.strictObject({});
 
-// Express 5 makes req.query read-only, so parsed values go to req.validated for every part.
+// Express 5 made req.query read-only, hence req.validated.
 export function validateRequest(schemas) {
   const partSchemas = { query: NO_QUERY, ...schemas };
   return (req, _res, next) => {

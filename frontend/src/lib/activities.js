@@ -13,7 +13,6 @@ const FIELD_LABELS = {
   autoCheck: 'daily check',
 };
 
-// One sentence for each entry in the item history.
 export function describeActivity({ action, changes }) {
   switch (action) {
     case 'created':

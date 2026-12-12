@@ -11,7 +11,7 @@ function hashRequest(req) {
 
 async function findExistingRecord(scope, key, requestHash) {
   const existing = await IdempotencyKey.findOne({ scope, key });
-  // The record can expire between our insert attempt and this read; then just run the request.
+  // The key expired between our insert and this read, so just run the request.
   if (!existing) return null;
   if (existing.requestHash !== requestHash) {
     throw new ApiError(
@@ -29,13 +29,12 @@ async function findExistingRecord(scope, key, requestHash) {
   return existing;
 }
 
-// Only successful responses are saved. After an error the key is freed, so the client
-// can fix the request and retry with the same key.
+// Only successes are stored, so a failed request can be fixed and retried with the same key.
 function captureResponse(res, record) {
   const sendJson = res.json.bind(res);
 
   async function saveThenSend(body) {
-    // Save what the client gets: toJSON (id, no passwordHash) runs only when serialized.
+    // Store the serialized body: toJSON is what hides passwordHash.
     const sentBody = JSON.parse(JSON.stringify(body));
     const succeeded = res.statusCode >= 200 && res.statusCode < 300;
     try {

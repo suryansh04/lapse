@@ -12,8 +12,7 @@ const transporter = isEmailConfigured
     })
   : null;
 
-// Without SMTP settings (local dev, tests) emails are skipped, not failed,
-// so in-app alerts still work.
+// No SMTP in dev or tests: skip the email, in-app alerts still work.
 export async function sendEmail({ to, subject, text }) {
   if (!transporter) return { sent: false, reason: 'Email is not configured' };
   await transporter.sendMail({ from: env.MAIL_FROM, to, subject, text });

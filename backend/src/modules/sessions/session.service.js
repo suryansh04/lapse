@@ -4,8 +4,7 @@ import { env } from '../../config/env.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { User } from '../users/user.model.js';
 
-// Compared against when the email is unknown, so the response time does not reveal
-// which emails have accounts.
+// Unknown emails still pay for a bcrypt compare, so timing can't reveal which accounts exist.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('dummy-password-for-timing', 12);
 
 export function signToken(userId) {
@@ -16,7 +15,6 @@ export async function createSession({ email, password }) {
   const user = await User.findOne({ email }).select('+passwordHash');
   const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
-  // One message for every failure, so it does not reveal which part was wrong.
   if (!user || !passwordMatches || !user.isActive) {
     throw ApiError.unauthenticated('Email or password is wrong');
   }

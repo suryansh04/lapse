@@ -1,4 +1,3 @@
-// The error for the whole form, for example a 409 or a network error.
 export function FormError({ error }) {
   if (!error) return null;
   const message =

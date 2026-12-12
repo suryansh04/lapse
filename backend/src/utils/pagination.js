@@ -34,7 +34,6 @@ function decodeCursor(cursor) {
   }
 }
 
-// Newest first. The _id tie-breaker keeps rows with the same createdAt from being skipped.
 export function buildCursorFilter(cursor) {
   if (!cursor) return {};
   const { createdAt, id } = decodeCursor(cursor);
@@ -45,7 +44,7 @@ export function buildCursorFilter(cursor) {
 
 export const newestFirstSort = { createdAt: -1, _id: -1 };
 
-// Callers fetch limit + 1 rows; the extra row only tells us whether another page exists.
+// Callers fetch limit + 1; the extra row only says whether there is a next page.
 export function buildCursorPage(docs, limit) {
   const hasMore = docs.length > limit;
   const pageDocs = hasMore ? docs.slice(0, limit) : docs;

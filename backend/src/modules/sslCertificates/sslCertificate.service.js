@@ -5,7 +5,7 @@ import { ApiError } from '../../utils/ApiError.js';
 
 const CONNECT_TIMEOUT_MS = 5000;
 
-// Without this, any user could make the server open connections inside its own network (SSRF).
+// SSRF guard: never connect to private or reserved addresses.
 const privateNetworks = new BlockList();
 for (const [network, prefix] of [
   ['0.0.0.0', 8],
@@ -24,7 +24,7 @@ for (const [network, prefix] of [
 }
 privateNetworks.addAddress('::', 'ipv6');
 privateNetworks.addAddress('::1', 'ipv6');
-// 6to4 and NAT64 addresses carry an IPv4 address inside, which can be a private one.
+// These carry an IPv4 address inside, which can be a private one.
 privateNetworks.addSubnet('2002::', 16, 'ipv6');
 privateNetworks.addSubnet('64:ff9b::', 96, 'ipv6');
 privateNetworks.addSubnet('64:ff9b:1::', 48, 'ipv6');
@@ -53,8 +53,7 @@ async function resolvePublicAddress(domain) {
 
 function readPeerCertificate(address, domain) {
   return new Promise((resolve, reject) => {
-    // rejectUnauthorized is off on purpose: we only read the certificate, and an expired
-    // or self-signed one is exactly what the user needs to see.
+    // We only read the cert. Expired or self-signed ones are exactly what users need to see.
     const socket = tls.connect({
       host: address,
       port: 443,
@@ -78,7 +77,7 @@ function readPeerCertificate(address, domain) {
 }
 
 export async function lookupCertificate(domain) {
-  // Connecting to the checked address (not the name) stops a DNS change between check and use.
+  // Connect to the IP we checked, not the name, so DNS can't change in between.
   const address = await resolvePublicAddress(domain);
   const certificate = await readPeerCertificate(address, domain);
 

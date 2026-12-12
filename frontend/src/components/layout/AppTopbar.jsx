@@ -10,7 +10,6 @@ import { NotificationsMenu } from './NotificationsMenu';
 
 const SEARCH_PLACEHOLDER = 'Search items, domains, providers...';
 
-// `children` is an optional hint shown at the end of an empty field (the ⌘K key on desktop).
 function SearchField({ ref, className, onSearch, children }) {
   const [query, setQuery] = useState('');
 
@@ -45,7 +44,6 @@ function SearchField({ ref, className, onSearch, children }) {
   );
 }
 
-// Adapted from the Watermelon UI Astrix dashboard topbar (MIT licence).
 export function AppTopbar() {
   const navigate = useNavigate();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);

@@ -40,7 +40,7 @@ function toFormValues(item, currentUserId) {
   };
 }
 
-// The API body: empty text becomes null (clears the field), and autoCheck is sent only where allowed.
+// Empty text becomes null, which clears the field.
 function toItemBody(values) {
   const body = {
     name: values.name.trim(),
@@ -55,7 +55,7 @@ function toItemBody(values) {
   return body;
 }
 
-// For an edit, only the fields that changed are sent, so the item version changes only on a real change.
+// Edits send only what changed, so the version only moves on a real change.
 function changedFields(body, initialBody) {
   return Object.fromEntries(
     Object.entries(body).filter(
@@ -92,7 +92,6 @@ export function ItemForm({
     });
   }
 
-  // mutate, not mutateAsync: a failed lookup is shown in the field hint, not thrown.
   function readCertificateExpiry() {
     sslLookup.mutate(values.identifier.trim(), {
       onSuccess: (certificate) => setValue('expiresAt', toDateInputValue(certificate.validTo)),
@@ -222,7 +221,7 @@ export function ItemForm({
               onChange={(event) => setValue('owner', event.target.value)}
             >
               <option value="">No owner</option>
-              {/* Keeps a now-inactive owner visible, so editing does not silently change it. */}
+              {/* Keep an inactive owner selectable, or saving would drop them. */}
               {item?.owner && !usersPage?.data.some((user) => user.id === item.owner.id) ? (
                 <option value={item.owner.id}>{item.owner.name}</option>
               ) : null}

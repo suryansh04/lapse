@@ -10,7 +10,7 @@ export function useUsers(params = {}) {
   });
 }
 
-// Active users for the owner picker. 100 is the API maximum and enough for one team.
+// 100 is the API maximum.
 export function useActiveUsers() {
   return useUsers({ isActive: 'true', limit: 100 });
 }
@@ -21,7 +21,7 @@ function useUserMutation(mutationFn) {
     mutationFn,
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      // A deactivated user's items become unowned.
+      // Deactivating a user unassigns their items.
       queryClient.invalidateQueries({ queryKey: ['items'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
     },

@@ -8,8 +8,8 @@ import {
 } from '@/lib/itemStatus';
 import { cn } from '@/lib/utils';
 
-const PAST_GUTTER = 6; // percent of the width kept for expired items, left of "today"
-const LANES = [18, 38, 58, 78]; // vertical positions in percent, so close labels do not overlap
+const PAST_GUTTER = 6; // % of the width for expired items
+const LANES = [18, 38, 58, 78]; // % from the top, so nearby labels don't overlap
 
 const positionOf = (days) =>
   days < 0
@@ -24,7 +24,6 @@ const TICKS = [
   { days: 90, label: '90d' },
 ];
 
-// A 90-day timeline: every item is a dot at its days left. A hollow dot means the item has no owner.
 export function ExpiryRunway({ items }) {
   const summary = `${items.length} items expire in the next ${RUNWAY_DAYS} days or expired in the last ${RUNWAY_PAST_DAYS} days.`;
 

@@ -17,15 +17,13 @@ import { formatDate, toDateInputValue } from '@/lib/format';
 import { fieldErrorsFrom } from '@/lib/formErrors';
 import { DAY_MS } from '@/lib/itemStatus';
 
-// Most renewals are for one more year. An item that expired long ago is renewed from today,
-// so the suggestion is never a date in the past.
+// Suggest a year out, counted from today if it has already expired.
 function suggestedRenewalDate(expiresAt) {
   const next = new Date(Math.max(new Date(expiresAt).getTime(), Date.now()));
   next.setUTCFullYear(next.getUTCFullYear() + 1);
   return toDateInputValue(next);
 }
 
-// The server needs a date later than the current expiry, so the first allowed day is the next one.
 const dayAfter = (date) => toDateInputValue(new Date(date).getTime() + DAY_MS);
 
 function RenewForm({ item, etag, onDone }) {
@@ -103,7 +101,7 @@ export function RenewItemDialog({ item, etag, open, onOpenChange }) {
             Record the new expiry date after you renew it with the provider.
           </DialogDescription>
         </DialogHeader>
-        {/* Mounted only while open, so each opening starts with a fresh form. */}
+        {/* Mounted on open so the form resets each time. */}
         {open ? <RenewForm item={item} etag={etag} onDone={() => onOpenChange(false)} /> : null}
       </DialogContent>
     </Dialog>

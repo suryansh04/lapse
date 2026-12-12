@@ -10,7 +10,7 @@ import {
 const NOW = new Date('2027-01-15T12:00:00.000Z');
 const at = (ms) => new Date(NOW.getTime() + ms);
 
-// Same comparisons MongoDB makes for a date range filter.
+// Mirrors how MongoDB applies the range operators.
 function matchesRange(date, range) {
   const time = date.getTime();
   if (range.$lt && !(time < range.$lt.getTime())) return false;

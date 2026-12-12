@@ -10,7 +10,7 @@ import { createUser } from '../src/modules/users/user.service.js';
 
 export const api = supertest(app);
 
-// Call once at the top of each test file: one in-memory DB per file, emptied before each test.
+// Call once per test file: a fresh in-memory DB, emptied before each test.
 export function useTestDatabase() {
   let mongoServer;
 

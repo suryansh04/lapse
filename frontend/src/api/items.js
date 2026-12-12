@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { httpClient, newIdempotencyKey } from '@/lib/httpClient';
 import { queryKeys } from './queryKeys';
 
-// Drops empty filters, because the API answers 400 to unknown or empty parameters.
+// The API rejects empty params.
 function toItemQueryParams(filters) {
   return Object.fromEntries(
     Object.entries(filters).filter(
@@ -16,13 +16,11 @@ export function useItems(filters) {
   return useQuery({
     queryKey: queryKeys.items(params),
     queryFn: async () => (await httpClient.get('/items', { params })).data,
-    // Keeps the old page on screen while the next page loads, so the table does not flash.
     placeholderData: keepPreviousData,
   });
 }
 
-// The ETag travels with the item, so a later change can send If-Match and fail with 412
-// instead of overwriting someone else's change.
+// Keep the ETag with the item for the next If-Match.
 async function fetchItem(itemId) {
   const response = await httpClient.get(`/items/${itemId}`);
   return { item: response.data.data, etag: response.headers.etag };

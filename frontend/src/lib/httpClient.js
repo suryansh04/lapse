@@ -24,8 +24,6 @@ httpClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Every failed request becomes one ApiRequestError in the API's { code, message, details } format,
-// so components never need to know about axios.
 httpClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -52,5 +50,4 @@ httpClient.interceptors.response.use(
   },
 );
 
-// A new key for each user action: a retry of the same action can reuse it, a new action cannot.
 export const newIdempotencyKey = () => crypto.randomUUID();

@@ -1,4 +1,4 @@
 import { createContext } from 'react';
 
-// Kept apart from AuthProvider.jsx so Vite hot reload works (that file exports only a component).
+// Own file so Vite fast refresh works.
 export const AuthContext = createContext(null);

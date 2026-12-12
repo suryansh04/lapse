@@ -7,10 +7,9 @@ import { apiRoutes } from './routes.js';
 
 export const app = express();
 
-// Render runs the app behind one proxy; without this every user shares the proxy's IP
-// and rate limits would apply to everyone at once.
+// Render sits behind one proxy. Without this, rate limits would see one IP for everyone.
 app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
-// Express adds its own ETag to every response; ours carries the item version instead.
+// Our ETag is the item version, so Express's own is off.
 app.set('etag', false);
 
 app.use(helmet());

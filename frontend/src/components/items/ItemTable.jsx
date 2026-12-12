@@ -17,7 +17,6 @@ import { cn } from '@/lib/utils';
 
 const LOADING_ROW_COUNT = 5;
 
-// Fixed widths keep the columns still while rows load or the page changes.
 const COLUMNS = [
   { label: 'Item', width: '32%', skeletonClassName: 'w-40' },
   { label: 'Owner', width: '18%', skeletonClassName: 'w-24' },

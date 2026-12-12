@@ -46,7 +46,6 @@ function buildMetricCards(summary) {
   ];
 }
 
-// The metric card from the Watermelon Astrix dashboard.
 function MetricCard({ status, label, value, footnote }) {
   const { icon: Icon, className } = ITEM_STATUS_CONFIG[status];
   return (
@@ -98,7 +97,7 @@ function OverviewSection({ summaryQuery }) {
 }
 
 function RunwaySection() {
-  // Fixed for the life of the page, so the query key does not change on every render.
+  // Fixed dates keep the query key stable.
   const [dateRange] = useState(() => ({
     expiresAfter: toDateInputValue(Date.now() - RUNWAY_PAST_DAYS * DAY_MS),
     expiresBefore: toDateInputValue(Date.now() + RUNWAY_DAYS * DAY_MS),

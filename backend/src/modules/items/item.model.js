@@ -38,13 +38,13 @@ const itemSchema = new mongoose.Schema(
     archivedAt: { type: Date, default: null },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
-  // `version` drives the ETag / If-Match check on updates.
+  // Sent as the ETag.
   { ...baseSchemaOptions, versionKey: 'version' },
 );
 
 itemSchema.index({ archivedAt: 1, expiresAt: 1 });
 itemSchema.index({ archivedAt: 1, owner: 1, expiresAt: 1 });
-// One active item per type + identifier. Archived items and items without one are exempt.
+// Archived items and items with no identifier may repeat.
 itemSchema.index(
   { type: 1, identifier: 1 },
   {

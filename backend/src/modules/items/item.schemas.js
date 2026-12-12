@@ -6,8 +6,7 @@ import { ITEM_STATUSES } from './item.status.js';
 
 const END_OF_DAY_UTC = 'T23:59:59.999Z';
 
-// A date without a time means "the whole day", so it is stored as the end of that day in UTC.
-// Otherwise an item due on 15 Dec would show as expired on the morning of 15 Dec.
+// A bare date means the whole day, so keep its last millisecond (UTC).
 export const expiresAtSchema = z
   .union([z.iso.date(), z.iso.datetime({ offset: true })])
   .transform((value) => new Date(value.length === 10 ? `${value}${END_OF_DAY_UTC}` : value));
@@ -51,7 +50,6 @@ export const updateItemSchema = z
     ...Object.fromEntries(
       Object.entries(itemFields).map(([key, schema]) => [key, schema.optional()]),
     ),
-    // Only a restore is allowed here; archiving is DELETE.
     archived: z.literal(false).optional(),
   })
   .refine((body) => Object.keys(body).length > 0, 'Send at least one field')

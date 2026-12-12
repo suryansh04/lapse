@@ -92,8 +92,7 @@ function SearchInput({ query, onSearch }) {
   const [syncedQuery, setSyncedQuery] = useState(query);
   const timerRef = useRef(null);
 
-  // The topbar search changes the URL; show its text here too. Skip when it only echoes
-  // what was typed, so a trailing space is not removed mid-typing.
+  // The topbar search also sets q. Don't clobber a trailing space while typing.
   if (query !== syncedQuery) {
     setSyncedQuery(query);
     if (query !== searchText.trim()) setSearchText(query);
@@ -101,8 +100,7 @@ function SearchInput({ query, onSearch }) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
-  // The timer fires 300 ms later; by then a filter click may have re-rendered the page with
-  // a new onSearch. The ref always holds the newest one, so that click is not undone.
+  // A filter click can re-render before the timer fires, so always call the latest onSearch.
   const onSearchRef = useRef(onSearch);
   useEffect(() => {
     onSearchRef.current = onSearch;
@@ -111,7 +109,6 @@ function SearchInput({ query, onSearch }) {
   function handleChange(event) {
     const { value } = event.target;
     setSearchText(value);
-    // Wait for a pause in typing, so the list is not fetched on every key.
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => onSearchRef.current(value.trim()), SEARCH_DELAY_MS);
   }
@@ -133,15 +130,13 @@ function SearchInput({ query, onSearch }) {
   );
 }
 
-// The toolbar from the Watermelon Astrix "Classification Queue".
 export function ItemFilters({ filters, statusCounts, onChange }) {
   const statusCountByValue = statusCounts
     ? Object.fromEntries(STATUS_OPTIONS.map(({ value }) => [value, countFor(value, statusCounts)]))
     : undefined;
 
   return (
-    // Container queries, not viewport breakpoints: at 768px the open sidebar leaves too little
-    // room for the segmented status control.
+    // Container queries: at 768px the open sidebar leaves too little room.
     <div className="@container/toolbar">
       <div className="flex flex-col gap-3 @xl/toolbar:flex-row @xl/toolbar:flex-wrap @xl/toolbar:items-center">
         <div className="flex items-center justify-between gap-3 @xl/toolbar:hidden">

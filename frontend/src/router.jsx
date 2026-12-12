@@ -1,8 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { RequireAuth } from '@/components/layout/RequireAuth';
 
-// Each page is a separate file in the build, downloaded the first time it is opened,
-// so the login page does not wait for the code of every other page.
+// Lazy routes, so the login page doesn't download the whole app.
 const page = (load, exportName) => async () => ({ Component: (await load())[exportName] });
 
 export const router = createBrowserRouter([

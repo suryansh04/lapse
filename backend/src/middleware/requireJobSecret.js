@@ -5,8 +5,7 @@ import { ApiError } from '../utils/ApiError.js';
 const sha256 = (text) => createHash('sha256').update(text).digest();
 const expectedSecretHash = sha256(env.JOB_SECRET);
 
-// The scheduler is not a user, so it proves itself with a shared secret instead of a JWT.
-// Hashing first gives equal-length buffers, which timingSafeEqual needs.
+// Hash both sides: timingSafeEqual needs buffers of the same length.
 export function requireJobSecret(req, _res, next) {
   const sentSecret = req.get('X-Job-Secret') ?? '';
   if (!timingSafeEqual(sha256(sentSecret), expectedSecretHash)) {

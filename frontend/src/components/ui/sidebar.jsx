@@ -488,7 +488,6 @@ function SidebarMenuBadge({ className, ...props }) {
   );
 }
 function SidebarMenuSkeleton({ className, showIcon = false, ...props }) {
-  // A lazy useState initializer runs once, so the random width stays stable across renders.
   const [width] = React.useState(() => `${Math.floor(Math.random() * 40) + 50}%`);
   return (
     <div

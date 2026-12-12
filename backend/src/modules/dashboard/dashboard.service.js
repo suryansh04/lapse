@@ -4,7 +4,6 @@ import { buildStatusFilter, ITEM_STATUSES } from '../items/item.status.js';
 
 const UPCOMING_LIMIT = 5;
 
-// One $facet query returns every count in one database round trip.
 function buildCountFacets(now) {
   const facets = Object.fromEntries(
     ITEM_STATUSES.map((status) => [

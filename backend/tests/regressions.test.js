@@ -11,12 +11,11 @@ import { runDailyJob } from '../src/modules/jobRuns/jobRun.service.js';
 import { Notification } from '../src/modules/notifications/notification.model.js';
 import { isPrivateAddress } from '../src/modules/sslCertificates/sslCertificate.service.js';
 
-// One test for each bug found in the backend review, so none of them can come back.
+// One test per bug from the backend review.
 
 useTestDatabase();
 
 const ITEM_BODY = { name: 'Main site', type: 'other', expiresAt: '2030-01-01' };
-// The hash the idempotency middleware makes for POST /items with ITEM_BODY.
 const ITEM_BODY_HASH = createHash('sha256')
   .update(`POST /api/v1/items ${JSON.stringify(ITEM_BODY)}`)
   .digest('hex');

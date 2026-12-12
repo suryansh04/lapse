@@ -65,7 +65,6 @@ describe('ItemFilters', () => {
       target: { value: 'cert' },
     });
 
-    // A status click within 300 ms re-renders the page with a new onChange.
     const newestOnChange = vi.fn();
     rerender(
       <MemoryRouter>

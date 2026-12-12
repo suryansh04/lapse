@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 export async function connectDatabase(uri) {
   mongoose.set('strictQuery', true);
   await mongoose.connect(uri);
-  // Build indexes now, so a duplicate-key rule never waits on a background build.
+  // The unique indexes have to exist before the first write.
   await mongoose.connection.syncIndexes();
 }
 

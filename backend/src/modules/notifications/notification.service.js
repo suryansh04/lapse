@@ -20,7 +20,6 @@ export async function listUserNotifications(userId, { cursor, limit, unread }) {
 }
 
 export async function markNotificationAsRead(userId, notificationId) {
-  // Only the first call sets readAt, so repeating the request changes nothing.
   await Notification.updateOne(
     { _id: notificationId, user: userId, readAt: null },
     { readAt: new Date() },

@@ -12,11 +12,10 @@ import { userRoutes } from './modules/users/user.routes.js';
 
 export const apiRoutes = Router();
 
-// Public, or protected by their own secret
 apiRoutes.use(sessionRoutes);
 apiRoutes.use(jobRunRoutes);
 
-// Everything below needs a logged-in, active user
+// Everything below needs a logged-in user.
 apiRoutes.use(authenticate, userLimiter);
 apiRoutes.use(notificationRoutes);
 apiRoutes.use(userRoutes);

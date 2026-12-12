@@ -36,7 +36,7 @@ export async function listUsers({ page, limit, isActive }) {
 }
 
 export async function updateUserByAdmin(adminUser, userId, changes) {
-  // Stops the last admin from locking the team out of admin features.
+  // Stops an admin from locking themselves out.
   const changesOwnAccess = changes.isActive !== undefined || changes.role !== undefined;
   if (adminUser.id === userId && changesOwnAccess) {
     throw ApiError.badRequest(
@@ -55,7 +55,7 @@ export async function updateUserByAdmin(adminUser, userId, changes) {
   return user;
 }
 
-// A deactivated user's items become unowned, so the daily job sends their alerts to admins.
+// Unowned items alert the admins instead.
 async function releaseOwnedItems(userId, actorId) {
   const ownedItems = await Item.find({ owner: userId }).select('_id');
   if (ownedItems.length === 0) return;

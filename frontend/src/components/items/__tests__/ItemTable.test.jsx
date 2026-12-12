@@ -43,7 +43,6 @@ describe('ItemTable', () => {
       '/items/item-2',
     );
     expect(screen.getByText('example.com')).toBeTruthy();
-    // A non-domain item shows its type, not its identifier.
     expect(screen.getByText('API key')).toBeTruthy();
     expect(screen.queryByText('prod-key')).toBeNull();
     expect(screen.getByText('Asha Rao')).toBeTruthy();

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './themeContext';
 
-// Also read by the inline script in index.html; keep the two in step.
+// Same key as the inline script in index.html.
 const STORAGE_KEY = 'lapse-theme';
 
-// The inline script in index.html already chose the theme before the first paint.
 const readInitialTheme = () =>
   document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 
-// Adapted from the Watermelon UI Astrix theme provider (MIT licence).
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(readInitialTheme);
 

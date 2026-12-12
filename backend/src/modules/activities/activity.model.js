@@ -14,12 +14,11 @@ export const ACTIVITY_ACTIONS = [
 const activitySchema = new mongoose.Schema(
   {
     item: { type: mongoose.Schema.Types.ObjectId, ref: 'Item', required: true },
-    // null means the system made the change (for example the daily SSL check).
+    // null when the daily job made the change.
     actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     action: { type: String, enum: ACTIVITY_ACTIONS, required: true },
     changes: { type: mongoose.Schema.Types.Mixed, default: null },
   },
-  // History is never edited, so there is no updatedAt.
   { ...baseSchemaOptions, timestamps: { createdAt: true, updatedAt: false } },
 );
 

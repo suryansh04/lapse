@@ -1,4 +1,4 @@
-// Mirrors ITEM_TYPES in the backend item model.
+// Keep in sync with ITEM_TYPES in the backend.
 export const ITEM_TYPE_LABELS = {
   ssl_certificate: 'SSL certificate',
   domain: 'Domain',
@@ -10,5 +10,4 @@ export const ITEM_TYPE_LABELS = {
 
 export const ITEM_TYPES = Object.keys(ITEM_TYPE_LABELS);
 
-// Types whose identifier must be a domain name, so it is shown in a monospace font.
 export const DOMAIN_ITEM_TYPES = ['ssl_certificate', 'domain'];

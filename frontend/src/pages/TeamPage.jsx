@@ -24,7 +24,7 @@ import { PAGE_SIZE } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
 
 function UserActions({ user }) {
-  // Two mutations, so an error from a row button never shows in the dialog, and the reverse.
+  // Separate mutations, so row and dialog errors don't mix.
   const updateUser = useUpdateUser();
   const deactivateUser = useUpdateUser();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -154,7 +154,7 @@ export function TeamPage() {
                     </TableCell>
                     {isAdmin ? (
                       <TableCell className="text-right">
-                        {/* The API does not let admins change their own role or deactivate themselves. */}
+                        {/* The API blocks changing your own role or status. */}
                         {user.id === currentUser.id ? null : <UserActions user={user} />}
                       </TableCell>
                     ) : null}

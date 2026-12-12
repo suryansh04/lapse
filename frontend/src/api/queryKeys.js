@@ -1,4 +1,3 @@
-// One place for query keys, so a mutation can invalidate exactly what it changed.
 export const queryKeys = {
   me: ['users', 'me'],
   users: (params) => ['users', 'list', params],

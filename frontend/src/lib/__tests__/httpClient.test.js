@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { saveAuthToken, clearAuthToken, readAuthToken } from '../authToken';
 import { ApiRequestError, httpClient, SESSION_EXPIRED_EVENT } from '../httpClient';
 
-// Replaces the network with a fixed response, so the interceptors run without a server.
+// Fake adapter: the interceptors run without a server.
 function respondWith(status, data) {
   httpClient.defaults.adapter = async (config) => {
     const response = { status, data, headers: {}, config, statusText: '' };

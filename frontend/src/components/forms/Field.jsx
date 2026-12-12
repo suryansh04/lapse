@@ -1,7 +1,5 @@
 import { Label } from '@/components/ui/label';
 
-// Label, control, help text and the server's error for one form field. The control gets
-// aria-invalid and aria-describedby so screen readers read the error with the field.
 export function Field({ id, label, hint, error, children }) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (

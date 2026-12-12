@@ -6,7 +6,6 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    // `@/` means `src/`, the import style that shadcn/ui and the Watermelon template use.
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {

@@ -4,8 +4,7 @@ import { User } from '../src/modules/users/user.model.js';
 import { createUserSchema } from '../src/modules/users/user.schemas.js';
 import { createUser } from '../src/modules/users/user.service.js';
 
-// Creates the first admin from ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env.
-// Public sign-up does not exist, so this is the only way to create the first account.
+// There is no sign-up, so this is how the first admin gets created.
 const input = createUserSchema.safeParse({
   name: process.env.ADMIN_NAME,
   email: process.env.ADMIN_EMAIL,

@@ -33,8 +33,6 @@ export function assertVersionMatches(item, expectedVersion) {
   }
 }
 
-// Rules that depend on more than one field, so they cannot live in the Zod schema alone.
-// Returns the identifier in its stored form (domains are lowercase).
 function checkCrossFieldRules({ type, identifier, autoCheckEnabled }) {
   let normalizedIdentifier = identifier;
 
@@ -63,7 +61,6 @@ async function assertActiveOwner(ownerId) {
   }
 }
 
-// The unique index is the real duplicate check; this gives its error a clear code.
 async function withDuplicateCheck(write) {
   try {
     return await write();
@@ -100,7 +97,7 @@ function buildListFilter(query, currentUserId, now) {
 function parseSort(sort) {
   const direction = sort.startsWith('-') ? -1 : 1;
   const field = sort.replace(/^-/, '');
-  // _id breaks ties, so pages never repeat or skip items with the same value.
+  // _id breaks ties, otherwise pages can overlap.
   return { [field]: direction, _id: direction };
 }
 
@@ -151,8 +148,7 @@ function currentValueOf(item, field) {
   return item[field] ?? null;
 }
 
-// Writes only when the version is still the one we read, so two people saving at once
-// cannot silently overwrite each other.
+// Optimistic lock: only update the version we read.
 export async function saveItemChanges(item, setFields) {
   const updated = await withDuplicateCheck(() =>
     Item.findOneAndUpdate(
@@ -186,8 +182,7 @@ export async function updateItem({ itemId, changes, actor, expectedVersion }) {
 
   const proposed = { ...changes };
   if ('type' in changes || 'identifier' in changes || 'autoCheck' in changes) {
-    // A new type can change the stored form (domains are lowercase), so always propose it.
-    // An unchanged value is dropped by the sameValue check below.
+    // A type change can change the stored identifier (domains are lowercase).
     proposed.identifier = checkCrossFieldRules({
       type: changes.type ?? item.type,
       identifier: 'identifier' in changes ? changes.identifier : item.identifier,
@@ -198,7 +193,6 @@ export async function updateItem({ itemId, changes, actor, expectedVersion }) {
   const changedFields = Object.keys(proposed).filter(
     (field) => !sameValue(currentValueOf(item, field), proposed[field]),
   );
-  // Same values as now: nothing to save, so PATCH stays idempotent.
   if (changedFields.length === 0) return item;
 
   if (changedFields.includes('owner')) await assertActiveOwner(proposed.owner);
@@ -255,6 +249,5 @@ export async function archiveItem(itemId, actor) {
     await logActivity({ itemId, actorId: actor.id, action: 'archived' });
     return;
   }
-  // Archiving twice is not an error: DELETE is idempotent.
   if (!(await Item.exists({ _id: itemId }))) throw ApiError.notFound('Item not found');
 }

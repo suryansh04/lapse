@@ -8,7 +8,7 @@ const server = app.listen(env.PORT, () => {
   console.log(`Lapse API listening on port ${env.PORT}`);
 });
 
-// Render sends SIGTERM on deploy; finish open requests before closing the DB.
+// Render sends SIGTERM on deploy: finish open requests, then close the DB.
 function shutDown(signal) {
   console.log(`${signal} received, shutting down`);
   server.close(async () => {

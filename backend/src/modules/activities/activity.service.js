@@ -3,8 +3,7 @@ import { buildCursorFilter, buildCursorPage, newestFirstSort } from '../../utils
 import { Item } from '../items/item.model.js';
 import { Activity } from './activity.model.js';
 
-// History is written after the change is saved. If it fails, the request must still
-// succeed: an error would make the client retry a change that is already done.
+// The change is already saved. Throwing here would make the client retry it.
 async function writeHistory(write) {
   try {
     await write();

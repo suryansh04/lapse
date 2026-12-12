@@ -5,8 +5,7 @@ import { USER_ROLES } from './user.model.js';
 
 const nameSchema = z.string().trim().min(2).max(80);
 const emailSchema = z.email().trim().toLowerCase().max(254);
-// bcrypt only reads the first 72 bytes, so longer passwords would be silently truncated.
-// Bytes, not characters: a letter outside ASCII takes 2 to 4 bytes.
+// bcrypt ignores everything after 72 bytes, so limit bytes, not characters.
 export const passwordSchema = z
   .string()
   .min(8)

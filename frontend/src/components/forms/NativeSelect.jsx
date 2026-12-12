@@ -1,7 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// A native <select> styled like the shadcn input: it is accessible and works well on phones.
 export function NativeSelect({ className, children, ...props }) {
   return (
     <div className="relative">

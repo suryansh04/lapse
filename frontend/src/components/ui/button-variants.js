@@ -1,7 +1,6 @@
 import { cva } from 'class-variance-authority';
 
-// Kept apart from button.jsx so links and other elements can look like buttons,
-// and so Vite hot reload works (a component file should export only components).
+// Own file so Vite fast refresh works (button.jsx exports only components).
 export const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {

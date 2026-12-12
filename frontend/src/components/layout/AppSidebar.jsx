@@ -31,7 +31,6 @@ import { SidebarToggleIcon } from './icons';
 import { LapseLogo } from './LapseLogo';
 import { NAVIGATION_ITEMS } from './navigation';
 
-// Adapted from the Watermelon UI Astrix dashboard sidebar (MIT licence).
 const accountTriggerClassName =
   'flex w-full items-center gap-2.5 overflow-hidden rounded-xl px-1.5 py-1.5 text-left text-sm outline-hidden hover:bg-sidebar-accent focus-visible:ring-2 ring-sidebar-ring data-[state=open]:bg-sidebar-accent group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:rounded-full! group-data-[collapsible=icon]:p-0!';
 

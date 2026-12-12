@@ -216,7 +216,7 @@ export function ItemDetailPage() {
 
         <section className="flex flex-col gap-4">
           <h2 className="text-lg font-medium">History</h2>
-          {/* The route stays mounted between items, so the key starts each history at page 1. */}
+          {/* Same route for every item, so reset history paging. */}
           <ActivityTimeline key={item.id} itemId={item.id} />
         </section>
       </div>

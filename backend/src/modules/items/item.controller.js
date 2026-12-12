@@ -40,7 +40,6 @@ export async function createRenewal(req, res) {
     actor: req.user,
     expectedVersion: readExpectedVersion(req),
   });
-  // A renewal changes the item; there is no separate renewal resource to point to.
   res.location(`/api/v1/items/${itemId}`);
   sendItem(res, 201, item);
 }

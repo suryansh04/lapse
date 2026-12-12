@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
 
-// An hourglass: time running out is what Lapse tracks.
 export function LapseLogo({ className, ...props }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={cn('size-6', className)} aria-hidden {...props}>

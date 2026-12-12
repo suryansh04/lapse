@@ -35,7 +35,6 @@ function ActivityPage({ itemId, cursor, isLast, onLoadMore }) {
   );
 }
 
-// Each "Show older" adds one cursor page; earlier pages stay cached, so nothing reloads.
 export function ActivityTimeline({ itemId }) {
   const [cursors, setCursors] = useState([null]);
 

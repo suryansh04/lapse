@@ -4,14 +4,13 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { AppTopbar } from './AppTopbar';
 
-// Adapted from the Watermelon UI Astrix dashboard layout (MIT licence).
 const SIDEBAR_WIDTHS = { '--sidebar-width': '18.125rem', '--sidebar-width-icon': '5.125rem' };
 
 export function AppLayout() {
   const { pathname } = useLocation();
   const scrollAreaRef = useRef(null);
 
-  // The page scrolls inside this div, not the window, so the browser cannot reset it on navigation.
+  // Content scrolls inside this div, so the browser won't reset it on navigation.
   useEffect(() => {
     scrollAreaRef.current?.scrollTo(0, 0);
   }, [pathname]);

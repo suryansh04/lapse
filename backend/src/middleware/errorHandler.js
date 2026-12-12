@@ -10,8 +10,6 @@ function toApiError(err) {
   if (err.type === 'entity.too.large') {
     return new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
   }
-  // Other body-parser errors (they set expose): a body it cannot decode (400), or an
-  // unknown charset or compression (415).
   if (err.expose && err.status === 400) {
     return ApiError.badRequest('Request body could not be read');
   }
@@ -28,7 +26,7 @@ function toApiError(err) {
     }));
     return ApiError.invalidFields(details);
   }
-  // A unique index caught a race that the service-level check missed.
+  // A duplicate that slipped past the service check in a race.
   if (err.code === 11000) {
     return ApiError.conflict('DUPLICATE_KEY', 'A record with these values already exists');
   }

@@ -54,8 +54,7 @@ export function EditItemPage() {
           description={itemQuery.error.message}
         />
       ) : (
-        // The form keeps the values it started with. Keyed by version, it starts again when a
-        // newer version loads, so its values and its If-Match always belong to the same version.
+        // Remount per version, so the form values and If-Match always match.
         <EditItemForm
           key={itemQuery.data.etag}
           item={itemQuery.data.item}

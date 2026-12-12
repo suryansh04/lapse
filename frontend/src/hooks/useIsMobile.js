@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// Same breakpoint as Tailwind's `md`, so JS and CSS agree on what "mobile" is.
+// Tailwind's md breakpoint.
 export const MOBILE_QUERY = '(max-width: 767px)';
 
 function subscribe(onChange) {

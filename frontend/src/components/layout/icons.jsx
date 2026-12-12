@@ -1,4 +1,4 @@
-// SVG icons from the Watermelon UI Astrix dashboard (MIT licence).
+// Icons from the Watermelon UI Astrix dashboard (MIT).
 export function HomeIcon({ className, ...props }) {
   return (
     <svg

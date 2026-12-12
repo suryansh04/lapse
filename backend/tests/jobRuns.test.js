@@ -127,7 +127,6 @@ describe('runDailyJob SSL auto-check', () => {
     assert.equal(saved.expiresAt.getTime(), renewedTo.getTime());
     assert.equal(saved.autoCheck.lastError, null);
     assert.equal(await Activity.countDocuments({ item: item._id, action: 'auto_detected' }), 1);
-    // The renewed item is no longer due, so no alert is created.
     assert.equal(summary.notificationsCreated, 0);
   });
 

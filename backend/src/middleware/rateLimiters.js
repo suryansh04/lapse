@@ -22,8 +22,7 @@ function createLimiter({ windowMs, limit, keyGenerator }) {
 
 const byUser = (req) => req.user.id;
 
-// Keyed by IP and email, so one attacker cannot lock every account from one address,
-// and one account cannot be guessed from many addresses at full speed.
+// IP + email, so one IP can't lock out every account.
 export const loginLimiter = createLimiter({
   windowMs: 15 * MINUTE_MS,
   limit: 5,
@@ -36,8 +35,7 @@ export const sslLookupLimiter = createLimiter({
   keyGenerator: byUser,
 });
 
-// The daily job runs once a day; two allows one manual retry. The key is the UTC day,
-// so yesterday's calls never block today's run.
+// Keyed by UTC day so yesterday's calls never block today's run.
 export const jobRunLimiter = createLimiter({
   windowMs: 24 * 60 * MINUTE_MS,
   limit: 2,
@@ -47,7 +45,6 @@ export const jobRunLimiter = createLimiter({
 const readLimiter = createLimiter({ windowMs: MINUTE_MS, limit: 300, keyGenerator: byUser });
 const writeLimiter = createLimiter({ windowMs: MINUTE_MS, limit: 60, keyGenerator: byUser });
 
-// Runs after authenticate, because the key is the user id.
 export function userLimiter(req, res, next) {
   const limiter = req.method === 'GET' ? readLimiter : writeLimiter;
   return limiter(req, res, next);

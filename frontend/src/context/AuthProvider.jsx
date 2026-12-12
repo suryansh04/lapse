@@ -9,7 +9,6 @@ export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
   const [token, setToken] = useState(readAuthToken);
 
-  // The user is loaded from the API on every start, so a deactivated user is logged out at once.
   const meQuery = useQuery({
     queryKey: queryKeys.me,
     queryFn: async () => (await httpClient.get('/users/me')).data.data,
@@ -20,7 +19,7 @@ export function AuthProvider({ children }) {
   const logOut = useCallback(() => {
     clearAuthToken();
     setToken(null);
-    // Removes every cached response, so the next user never sees the last user's data.
+    // Don't show the next user the last user's cached data.
     queryClient.clear();
   }, [queryClient]);
 
@@ -42,8 +41,7 @@ export function AuthProvider({ children }) {
   );
 
   const user = meQuery.data;
-  // A 401 logs the user out (see SESSION_EXPIRED_EVENT). Any other failure, such as a server
-  // waking up, is not a logout: the token stays, and the app offers a retry.
+  // Only a 401 logs out. A network or server error keeps the token and offers a retry.
   const loadError = token && !user && meQuery.isError ? meQuery.error : null;
   const retryLoad = meQuery.refetch;
 

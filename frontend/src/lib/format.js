@@ -1,5 +1,4 @@
-// Expiry dates are stored as the end of a day in UTC, so they are shown in UTC too.
-// In local time, 14 Dec 23:59 UTC would show as 15 Dec for anyone east of London.
+// Expiries are end of day in UTC. Shown in local time they would slip a day east of London.
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
   month: 'short',
@@ -17,7 +16,6 @@ const relativeFormatter = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 export const formatDate = (value) => dateFormatter.format(new Date(value));
 export const formatDateTime = (value) => dateTimeFormatter.format(new Date(value));
 
-// The value for <input type="date">, which needs YYYY-MM-DD.
 export const toDateInputValue = (value) => new Date(value).toISOString().slice(0, 10);
 
 const RELATIVE_UNITS = [

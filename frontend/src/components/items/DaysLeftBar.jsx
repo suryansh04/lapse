@@ -10,8 +10,7 @@ import { cn } from '@/lib/utils';
 const SCALE_DAYS = 90;
 const markPosition = (days) => `${(days / SCALE_DAYS) * 100}%`;
 
-// The bar shows how much of the next 90 days is left. The marks at 7 and 30 days are where
-// an item turns critical and warning, so the reader sees how close it is to the next step.
+// Marks at 7 and 30 days: where an item turns critical and warning.
 export function DaysLeftBar({ expiresAt, status, className }) {
   const days = daysUntil(expiresAt);
   const fill = Math.min(Math.max(days, 0), SCALE_DAYS) / SCALE_DAYS;

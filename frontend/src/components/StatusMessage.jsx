@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
 
-// One look for empty, error and loading messages, so every page says it the same way.
 export function StatusMessage({ title, description, action, tone = 'neutral', className }) {
   return (
     <div

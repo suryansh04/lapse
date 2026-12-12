@@ -1,4 +1,3 @@
-// Shared by every model: clients see `id` instead of `_id`, and never see internal fields.
 export const baseSchemaOptions = {
   timestamps: true,
   toJSON: {

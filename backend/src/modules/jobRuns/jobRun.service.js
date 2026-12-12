@@ -51,8 +51,7 @@ async function refreshSslCertificates(now, checkCertificate) {
   return summary;
 }
 
-// The most urgent alert level the item has reached, or null if none yet.
-// An item added 3 days before expiry gets one 7-day alert, not a 30-day and a 7-day alert.
+// Only the most urgent level reached: an item added 3 days out gets one 7-day alert.
 export function findDueThreshold(item, now) {
   const daysLeft = (item.expiresAt.getTime() - now.getTime()) / DAY_MS;
   if (daysLeft < 0) return 0;
@@ -81,7 +80,6 @@ async function createDueNotifications(now) {
     const threshold = findDueThreshold(item, now);
     if (threshold === null) continue;
 
-    // Unowned items alert every admin, so nothing falls through the cracks.
     const ownerId = item.owner && String(item.owner);
     const recipients = activeOwnerIds.has(ownerId) ? [ownerId] : adminIds;
 
@@ -90,7 +88,7 @@ async function createDueNotifications(now) {
       operations.push({
         updateOne: {
           filter: key,
-          // The unique index plus $setOnInsert makes a second run on the same day a no-op.
+          // Upsert on the unique key, so a second run the same day adds nothing.
           update: { $setOnInsert: { ...key, readAt: null, emailedAt: null, createdAt: now } },
           upsert: true,
           timestamps: false,
@@ -122,7 +120,7 @@ async function sendPendingEmails(now, sendAlertEmail) {
     .populate('item', 'name type identifier expiresAt archivedAt');
 
   const summary = { sent: 0, skipped: 0, failed: 0 };
-  // An alert for an old expiry date is out of date once the item is renewed.
+  // Skip alerts for an expiry date that has since been renewed.
   const deliverable = pending.filter(
     ({ user, item, itemExpiresAt }) =>
       user?.isActive &&
@@ -145,7 +143,7 @@ async function sendPendingEmails(now, sendAlertEmail) {
       await Notification.updateOne({ _id: notification._id }, { emailedAt: new Date() });
       summary.sent += 1;
     } catch (err) {
-      // Left with emailedAt null, so the next daily run tries again.
+      // emailedAt stays null, so tomorrow's run tries again.
       summary.failed += 1;
       console.error(`Alert email failed for notification ${notification.id}`, err.message);
     }
@@ -153,8 +151,7 @@ async function sendPendingEmails(now, sendAlertEmail) {
   return summary;
 }
 
-// checkCertificate and sendAlertEmail are parameters so tests can run the job without
-// the internet or an email server.
+// Injectable so tests don't need the internet or SMTP.
 export async function runDailyJob({
   now = new Date(),
   checkCertificate = lookupCertificate,

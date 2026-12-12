@@ -12,7 +12,6 @@ import { PAGE_SIZE } from '@/lib/pagination';
 
 const FILTER_KEYS = ['q', 'status', 'type', 'owner', 'sort'];
 
-// Filters live in the URL, so a filtered list can be shared, bookmarked and kept on reload.
 function readFilters(searchParams) {
   return Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) ?? '']));
 }
@@ -36,11 +35,11 @@ export function ItemsPage() {
 
   const items = itemsQuery.data?.data ?? [];
   const meta = itemsQuery.data?.meta;
-  // Placeholder data is the previous filter's result, so its page count does not apply yet.
+  // Placeholder data still belongs to the previous filter.
   const isPastLastPage =
     Boolean(meta) && !itemsQuery.isPlaceholderData && meta.totalPages > 0 && page > meta.totalPages;
 
-  // A page can disappear (an item was archived, or an old link), so go to the last page.
+  // The page can disappear (archived item, old link).
   useEffect(() => {
     if (isPastLastPage) {
       setSearchParams(
@@ -63,7 +62,6 @@ export function ItemsPage() {
         <ItemFilters
           filters={filters}
           statusCounts={summary?.statusCounts}
-          // A new filter can have fewer pages, so it always starts again at page 1.
           onChange={(changes) => updateSearchParams({ ...changes, page: '' })}
         />
 

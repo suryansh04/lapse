@@ -1,7 +1,6 @@
 import { ITEM_STATUS_CONFIG } from '@/lib/itemStatus';
 import { cn } from '@/lib/utils';
 
-// The badge shape from the Watermelon Astrix status badges.
 export function StatusBadge({ status, className }) {
   const { label, className: toneClassName, icon: Icon } = ITEM_STATUS_CONFIG[status];
   return (

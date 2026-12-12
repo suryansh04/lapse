@@ -1,4 +1,4 @@
-// Imported first by setup.js, so these values exist before src/config/env.js reads them.
+// Must load before src/config/env.js reads process.env.
 Object.assign(process.env, {
   NODE_ENV: 'test',
   MONGODB_URI: 'mongodb://not-used-in-tests',

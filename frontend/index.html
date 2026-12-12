@@ -15,9 +15,7 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Lapse</title>
-    <!-- Sets the theme before the first paint, so a dark-mode user never sees a white flash.
-         ThemeProvider reads the result from the <html> class and saves changes under the
-         same 'lapse-theme' key (HTML cannot import it from JavaScript). -->
+    <!-- Set the theme before first paint to avoid a white flash. Key shared with ThemeProvider. -->
     <script>
       try {
         const storedTheme = localStorage.getItem('lapse-theme');
@@ -26,7 +24,7 @@
           document.documentElement.classList.add('dark');
         }
       } catch {
-        // Storage can be blocked; the app then starts in light mode.
+        // localStorage can be blocked.
       }
     </script>
   </head>

@@ -6,7 +6,6 @@ export function setItemETag(res, item) {
   res.set('ETag', `"${item.version}"`);
 }
 
-// Returns the version the client last saw, or undefined when it sent no If-Match.
 export function readExpectedVersion(req) {
   const header = req.get('If-Match');
   if (!header || header === '*') return undefined;

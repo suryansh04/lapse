@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Lowercased, so an id compares equal to the stored one as a plain string.
+// Lowercase, so it compares equal to stored ids as a plain string.
 export const objectIdSchema = z
   .string()
   .toLowerCase()

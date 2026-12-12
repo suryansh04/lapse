@@ -9,7 +9,6 @@ export default [
   reactHooks.configs.flat.recommended,
   reactRefresh.configs.vite,
   {
-    // ESLint checks only .js files unless it is told about .jsx.
     files: ['**/*.{js,jsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
@@ -21,7 +20,7 @@ export default [
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'prefer-const': 'error',
       eqeqeq: ['error', 'always'],
-      // shadcn's sidebar.jsx exports its useSidebar hook next to the components.
+      // shadcn's sidebar.jsx exports a hook next to its components.
       'react-refresh/only-export-components': ['error', { allowExportNames: ['useSidebar'] }],
     },
   },

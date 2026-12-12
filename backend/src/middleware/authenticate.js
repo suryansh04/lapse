@@ -4,8 +4,7 @@ import { env } from '../config/env.js';
 import { User } from '../modules/users/user.model.js';
 import { ApiError } from '../utils/ApiError.js';
 
-// Loads the user on every request, so a deactivated user is locked out at once,
-// even while their token is still valid.
+// Look the user up on every request so a deactivated account is locked out right away.
 export async function authenticate(req, _res, next) {
   const [scheme, token] = (req.get('Authorization') ?? '').split(' ');
   if (scheme !== 'Bearer' || !token) {
