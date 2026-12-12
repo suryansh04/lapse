@@ -6,11 +6,11 @@ on:
   pull_request:
 
 jobs:
-  server:
+  backend:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server
+        working-directory: backend
     steps:
       - uses: actions/checkout@v7
 
@@ -18,13 +18,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: backend/package-lock.json
 
       # mongodb-memory-server downloads a MongoDB binary on first use; cache it between runs.
       - uses: actions/cache@v6
         with:
           path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
 
       - run: npm ci
       - run: npm run lint

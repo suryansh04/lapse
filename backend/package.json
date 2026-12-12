@@ -1,5 +1,5 @@
 {
-  "name": "lapse-server",
+  "name": "lapse-backend",
   "version": "1.0.0",
   "description": "REST API for Lapse, a tracker for things that expire",
   "private": true,
