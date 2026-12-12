@@ -106,7 +106,7 @@ export function ItemForm({
   }
 
   return (
-    <form className="flex flex-col gap-8" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-8" onSubmit={handleSubmit}>
       <FormError error={error} />
 
       <div className="grid gap-6 md:grid-cols-2">

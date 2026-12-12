@@ -102,7 +102,11 @@ function RunwaySection() {
     expiresAfter: toDateInputValue(Date.now() - RUNWAY_PAST_DAYS * DAY_MS),
     expiresBefore: toDateInputValue(Date.now() + RUNWAY_DAYS * DAY_MS),
   }));
-  const { data, isPending } = useItems({ ...dateRange, sort: 'expiresAt', limit: 100 });
+  const { data, isPending, isError, error } = useItems({
+    ...dateRange,
+    sort: 'expiresAt',
+    limit: 100,
+  });
   const items = data?.data ?? [];
   const total = data?.meta.total ?? 0;
 
@@ -133,6 +137,14 @@ function RunwaySection() {
         <div className="no-scrollbar relative overflow-x-auto px-6 pt-20 pb-4">
           {isPending ? (
             <Skeleton className="h-72 min-w-220" />
+          ) : isError ? (
+            // Never say "nothing expires" when we simply could not ask.
+            <StatusMessage
+              tone="error"
+              className="h-72 justify-center bg-card"
+              title="Could not load the runway"
+              description={error.message}
+            />
           ) : items.length === 0 ? (
             <p className="flex h-72 min-w-220 items-center justify-center text-muted-foreground">
               Nothing expires in the next {RUNWAY_DAYS} days.
@@ -163,11 +175,19 @@ function UpcomingSection({ summaryQuery }) {
           </Link>
         </Button>
       </div>
-      <ItemTable
-        items={summaryQuery.data?.upcoming ?? []}
-        isLoading={summaryQuery.isPending}
-        emptyMessage="No upcoming expiries. Add an item to start tracking."
-      />
+      {summaryQuery.isError ? (
+        <StatusMessage
+          tone="error"
+          title="Could not load upcoming items"
+          description={summaryQuery.error.message}
+        />
+      ) : (
+        <ItemTable
+          items={summaryQuery.data?.upcoming ?? []}
+          isLoading={summaryQuery.isPending}
+          emptyMessage="No upcoming expiries. Add an item to start tracking."
+        />
+      )}
     </section>
   );
 }

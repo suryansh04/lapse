@@ -17,7 +17,7 @@ import { BellIcon } from './icons';
 
 export function NotificationsMenu() {
   const navigate = useNavigate();
-  const { data } = useNotificationsPage({ limit: 5 });
+  const { data, isPending, isError } = useNotificationsPage({ limit: 5 });
   const markAsRead = useMarkNotificationRead();
   const notifications = data?.data ?? [];
   const unreadCount = data?.meta.unreadCount ?? 0;
@@ -45,8 +45,10 @@ export function NotificationsMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>Notifications</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {notifications.length === 0 ? (
-            <p className="px-2.5 py-6 text-center text-sm text-muted-foreground">No alerts yet.</p>
+          {isPending || isError || notifications.length === 0 ? (
+            <p className="px-2.5 py-6 text-center text-sm text-muted-foreground">
+              {isPending ? 'Loading…' : isError ? 'Could not load alerts.' : 'No alerts yet.'}
+            </p>
           ) : (
             notifications.map((notification) => {
               const { title, description } = describeNotification(notification);
