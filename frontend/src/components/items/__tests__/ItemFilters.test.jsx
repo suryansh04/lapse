@@ -58,6 +58,30 @@ describe('ItemFilters', () => {
     expect(onChange).toHaveBeenCalledWith({ q: 'acme' });
   });
 
+  it('sends the search through the newest onChange, so a filter clicked meanwhile is kept', () => {
+    vi.useFakeTimers();
+    const { onChange: firstOnChange, rerender } = renderFilters();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search items' }), {
+      target: { value: 'cert' },
+    });
+
+    // A status click within 300 ms re-renders the page with a new onChange.
+    const newestOnChange = vi.fn();
+    rerender(
+      <MemoryRouter>
+        <ItemFilters
+          filters={{ ...emptyFilters, status: 'critical' }}
+          statusCounts={statusCounts}
+          onChange={newestOnChange}
+        />
+      </MemoryRouter>,
+    );
+    vi.advanceTimersByTime(300);
+
+    expect(firstOnChange).not.toHaveBeenCalled();
+    expect(newestOnChange).toHaveBeenCalledWith({ q: 'cert' });
+  });
+
   it('shows a search that changed from outside, such as the topbar', () => {
     const { onChange, rerender } = renderFilters();
 

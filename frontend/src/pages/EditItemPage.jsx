@@ -7,18 +7,40 @@ import { StatusMessage } from '@/components/StatusMessage';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 
+const PRECONDITION_MESSAGE =
+  'Someone changed this item after you opened it. Reload the page to see their change.';
+
+function EditItemForm({ item, etag, onDone }) {
+  const { user } = useAuth();
+  const updateItem = useUpdateItem(item.id);
+
+  function save(changes) {
+    if (Object.keys(changes).length === 0) return onDone();
+    updateItem.mutate({ changes, etag }, { onSuccess: onDone });
+  }
+
+  return (
+    <ItemForm
+      item={item}
+      currentUserId={user.id}
+      submitLabel="Save changes"
+      isSubmitting={updateItem.isPending}
+      error={
+        updateItem.error?.code === 'PRECONDITION_FAILED'
+          ? { ...updateItem.error, message: PRECONDITION_MESSAGE }
+          : updateItem.error
+      }
+      onSubmit={save}
+      onCancel={onDone}
+    />
+  );
+}
+
 export function EditItemPage() {
   const { itemId } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const itemQuery = useItem(itemId);
-  const updateItem = useUpdateItem(itemId);
   const goToItem = () => navigate(`/items/${itemId}`, { replace: true });
-
-  function save(changes) {
-    if (Object.keys(changes).length === 0) return goToItem();
-    updateItem.mutate({ changes, etag: itemQuery.data.etag }, { onSuccess: goToItem });
-  }
 
   return (
     <PageContainer className="max-w-4xl">
@@ -32,22 +54,13 @@ export function EditItemPage() {
           description={itemQuery.error.message}
         />
       ) : (
-        <ItemForm
+        // The form keeps the values it started with. Keyed by version, it starts again when a
+        // newer version loads, so its values and its If-Match always belong to the same version.
+        <EditItemForm
+          key={itemQuery.data.etag}
           item={itemQuery.data.item}
-          currentUserId={user.id}
-          submitLabel="Save changes"
-          isSubmitting={updateItem.isPending}
-          error={
-            updateItem.error?.code === 'PRECONDITION_FAILED'
-              ? {
-                  ...updateItem.error,
-                  message:
-                    'Someone changed this item after you opened it. Reload the page to see their change.',
-                }
-              : updateItem.error
-          }
-          onSubmit={save}
-          onCancel={goToItem}
+          etag={itemQuery.data.etag}
+          onDone={goToItem}
         />
       )}
     </PageContainer>

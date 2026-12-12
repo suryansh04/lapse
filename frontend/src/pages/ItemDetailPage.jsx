@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useArchiveItem, useItem, useRestoreItem } from '@/api/items';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { FormError } from '@/components/forms/FormError';
 import { ActivityTimeline } from '@/components/items/ActivityTimeline';
 import { DaysLeftBar } from '@/components/items/DaysLeftBar';
 import { RenewItemDialog } from '@/components/items/RenewItemDialog';
@@ -46,14 +47,17 @@ function ItemActions({ item, etag }) {
 
   if (item.archivedAt) {
     return isAdmin ? (
-      <Button
-        className="h-10"
-        disabled={restoreItem.isPending}
-        onClick={() => restoreItem.mutate()}
-      >
-        <ArchiveRestore />
-        {restoreItem.isPending ? 'Restoring…' : 'Restore'}
-      </Button>
+      <>
+        <FormError error={restoreItem.error} />
+        <Button
+          className="h-10"
+          disabled={restoreItem.isPending}
+          onClick={() => restoreItem.mutate({ etag })}
+        >
+          <ArchiveRestore />
+          {restoreItem.isPending ? 'Restoring…' : 'Restore'}
+        </Button>
+      </>
     ) : null;
   }
 
@@ -212,7 +216,8 @@ export function ItemDetailPage() {
 
         <section className="flex flex-col gap-4">
           <h2 className="text-lg font-medium">History</h2>
-          <ActivityTimeline itemId={item.id} />
+          {/* The route stays mounted between items, so the key starts each history at page 1. */}
+          <ActivityTimeline key={item.id} itemId={item.id} />
         </section>
       </div>
     </PageContainer>

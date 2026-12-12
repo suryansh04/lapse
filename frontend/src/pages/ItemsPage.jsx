@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { useDashboardSummary } from '@/api/dashboard';
 import { useItems } from '@/api/items';
@@ -7,8 +8,8 @@ import { PageContainer } from '@/components/PageContainer';
 import { Pagination } from '@/components/Pagination';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusMessage } from '@/components/StatusMessage';
+import { PAGE_SIZE } from '@/lib/pagination';
 
-const PAGE_SIZE = 20;
 const FILTER_KEYS = ['q', 'status', 'type', 'owner', 'sort'];
 
 // Filters live in the URL, so a filtered list can be shared, bookmarked and kept on reload.
@@ -19,7 +20,7 @@ function readFilters(searchParams) {
 export function ItemsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = readFilters(searchParams);
-  const page = Number(searchParams.get('page')) || 1;
+  const page = Math.max(Number.parseInt(searchParams.get('page'), 10) || 1, 1);
 
   const itemsQuery = useItems({ ...filters, page, limit: PAGE_SIZE });
   const { data: summary } = useDashboardSummary();
@@ -35,6 +36,24 @@ export function ItemsPage() {
 
   const items = itemsQuery.data?.data ?? [];
   const meta = itemsQuery.data?.meta;
+  // Placeholder data is the previous filter's result, so its page count does not apply yet.
+  const isPastLastPage =
+    Boolean(meta) && !itemsQuery.isPlaceholderData && meta.totalPages > 0 && page > meta.totalPages;
+
+  // A page can disappear (an item was archived, or an old link), so go to the last page.
+  useEffect(() => {
+    if (isPastLastPage) {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (meta.totalPages === 1) next.delete('page');
+          else next.set('page', String(meta.totalPages));
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [isPastLastPage, meta?.totalPages, setSearchParams]);
 
   return (
     <PageContainer>
@@ -57,7 +76,7 @@ export function ItemsPage() {
         ) : (
           <ItemTable
             items={items}
-            isLoading={itemsQuery.isPending}
+            isLoading={itemsQuery.isPending || isPastLastPage}
             emptyMessage={
               Object.values(filters).some(Boolean)
                 ? 'No items match these filters.'

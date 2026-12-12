@@ -101,12 +101,19 @@ function SearchInput({ query, onSearch }) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
+  // The timer fires 300 ms later; by then a filter click may have re-rendered the page with
+  // a new onSearch. The ref always holds the newest one, so that click is not undone.
+  const onSearchRef = useRef(onSearch);
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+  });
+
   function handleChange(event) {
     const { value } = event.target;
     setSearchText(value);
     // Wait for a pause in typing, so the list is not fetched on every key.
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onSearch(value.trim()), SEARCH_DELAY_MS);
+    timerRef.current = setTimeout(() => onSearchRef.current(value.trim()), SEARCH_DELAY_MS);
   }
 
   return (
