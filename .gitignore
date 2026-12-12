@@ -21,3 +21,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Code0 local task plans
+.code0/
