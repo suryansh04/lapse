@@ -102,6 +102,7 @@ describe('POST /api/v1/items/:itemId/renewals', () => {
     assert.equal(first.status, 201);
     assert.equal(second.status, 201);
     assert.equal(second.headers['idempotent-replayed'], 'true');
+    assert.equal(second.headers.etag, first.headers.etag);
     assert.deepEqual(second.body, first.body);
     assert.equal(await Activity.countDocuments({ item: itemId, action: 'renewed' }), 1);
     assert.equal((await Item.findById(itemId)).version, 1);

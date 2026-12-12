@@ -47,6 +47,7 @@ function captureResponse(res, record) {
             responseStatus: res.statusCode,
             responseBody: sentBody,
             responseLocation: res.get('Location'),
+            responseETag: res.get('ETag'),
           },
         );
       } else {
@@ -87,5 +88,6 @@ export async function idempotency(req, res, next) {
 
   res.set('Idempotent-Replayed', 'true');
   if (existing.responseLocation) res.location(existing.responseLocation);
+  if (existing.responseETag) res.set('ETag', existing.responseETag);
   return res.status(existing.responseStatus).json(existing.responseBody);
 }

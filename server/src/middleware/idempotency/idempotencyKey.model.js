@@ -10,6 +10,7 @@ const idempotencyKeySchema = new mongoose.Schema({
   responseStatus: Number,
   responseBody: mongoose.Schema.Types.Mixed,
   responseLocation: String,
+  responseETag: String,
   createdAt: { type: Date, default: Date.now, expires: ONE_DAY_SECONDS },
 });
 

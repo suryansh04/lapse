@@ -83,7 +83,7 @@ Applies to: `POST /items`, `POST /users`, `POST /items/{itemId}/renewals`, `POST
 | Case | Result |
 |---|---|
 | New key | The server runs the request. It saves the response only if the status is 2xx. |
-| Same key, same body | The server sends back the saved response with the header `Idempotent-Replayed: true`. It does not create a copy. |
+| Same key, same body | The server sends back the saved response (status, body, `Location` and `ETag`) with the header `Idempotent-Replayed: true`. It does not create a copy. |
 | Same key, different body | 422 `IDEMPOTENCY_KEY_REUSED` |
 | Same key, first request still running | 409 `REQUEST_IN_PROGRESS` |
 | First request failed (4xx or 5xx) | The key is freed. The client can fix the request and retry with the same key. |
