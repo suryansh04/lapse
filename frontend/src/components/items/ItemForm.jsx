@@ -92,9 +92,11 @@ export function ItemForm({
     });
   }
 
-  async function readCertificateExpiry() {
-    const certificate = await sslLookup.mutateAsync(values.identifier.trim());
-    setValue('expiresAt', toDateInputValue(certificate.validTo));
+  // mutate, not mutateAsync: a failed lookup is shown in the field hint, not thrown.
+  function readCertificateExpiry() {
+    sslLookup.mutate(values.identifier.trim(), {
+      onSuccess: (certificate) => setValue('expiresAt', toDateInputValue(certificate.validTo)),
+    });
   }
 
   function handleSubmit(event) {

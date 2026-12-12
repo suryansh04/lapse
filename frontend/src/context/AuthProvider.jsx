@@ -10,7 +10,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(readAuthToken);
 
   // The user is loaded from the API on every start, so a deactivated user is logged out at once.
-  const { data: user, isPending } = useQuery({
+  const meQuery = useQuery({
     queryKey: queryKeys.me,
     queryFn: async () => (await httpClient.get('/users/me')).data.data,
     enabled: Boolean(token),
@@ -41,15 +41,24 @@ export function AuthProvider({ children }) {
     [queryClient],
   );
 
+  const user = meQuery.data;
+  // A 401 logs the user out (see SESSION_EXPIRED_EVENT). Any other failure, such as a server
+  // waking up, is not a logout: the token stays, and the app offers a retry.
+  const loadError = token && !user && meQuery.isError ? meQuery.error : null;
+  const retryLoad = meQuery.refetch;
+
   const value = useMemo(
     () => ({
       user: token ? user : null,
       isAdmin: user?.role === 'admin',
-      isLoading: Boolean(token) && isPending,
+      isLoading: Boolean(token) && meQuery.isPending,
+      loadError,
+      isRetrying: meQuery.isFetching,
+      retryLoad,
       logIn,
       logOut,
     }),
-    [token, user, isPending, logIn, logOut],
+    [token, user, meQuery.isPending, meQuery.isFetching, loadError, retryLoad, logIn, logOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

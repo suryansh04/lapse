@@ -2,6 +2,7 @@ import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useUpdateUser, useUsers } from '@/api/users';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { FormError } from '@/components/forms/FormError';
 import { PageContainer } from '@/components/PageContainer';
 import { Pagination } from '@/components/Pagination';
 import { PageHeader } from '@/components/PageHeader';
@@ -19,56 +20,63 @@ import {
 } from '@/components/ui/table';
 import { useAuth } from '@/hooks/useAuth';
 import { initialsOf } from '@/lib/format';
+import { PAGE_SIZE } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
 
-const PAGE_SIZE = 20;
-
 function UserActions({ user }) {
+  // Two mutations, so an error from a row button never shows in the dialog, and the reverse.
   const updateUser = useUpdateUser();
+  const deactivateUser = useUpdateUser();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const nextRole = user.role === 'admin' ? 'member' : 'admin';
 
   if (!user.isActive) {
     return (
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={updateUser.isPending}
-        onClick={() => updateUser.mutate({ userId: user.id, changes: { isActive: true } })}
-      >
-        Reactivate
-      </Button>
+      <div className="flex flex-col items-end gap-2">
+        <FormError error={updateUser.error} />
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={updateUser.isPending}
+          onClick={() => updateUser.mutate({ userId: user.id, changes: { isActive: true } })}
+        >
+          Reactivate
+        </Button>
+      </div>
     );
   }
 
   return (
-    <div className="flex justify-end gap-2">
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={updateUser.isPending}
-        onClick={() => updateUser.mutate({ userId: user.id, changes: { role: nextRole } })}
-      >
-        Make {nextRole}
-      </Button>
-      <Button variant="outline" size="sm" onClick={() => setIsConfirmOpen(true)}>
-        Deactivate
-      </Button>
-      <ConfirmDialog
-        open={isConfirmOpen}
-        onOpenChange={setIsConfirmOpen}
-        title={`Deactivate ${user.name}?`}
-        description="They are logged out at once. Their items become unowned, so every admin gets those alerts."
-        confirmLabel="Deactivate"
-        isPending={updateUser.isPending}
-        error={updateUser.error}
-        onConfirm={() =>
-          updateUser.mutate(
-            { userId: user.id, changes: { isActive: false } },
-            { onSuccess: () => setIsConfirmOpen(false) },
-          )
-        }
-      />
+    <div className="flex flex-col items-end gap-2">
+      <FormError error={updateUser.error} />
+      <div className="flex justify-end gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={updateUser.isPending}
+          onClick={() => updateUser.mutate({ userId: user.id, changes: { role: nextRole } })}
+        >
+          Make {nextRole}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setIsConfirmOpen(true)}>
+          Deactivate
+        </Button>
+        <ConfirmDialog
+          open={isConfirmOpen}
+          onOpenChange={setIsConfirmOpen}
+          title={`Deactivate ${user.name}?`}
+          description="They are logged out at once. Their items become unowned, so every admin gets those alerts."
+          confirmLabel="Deactivate"
+          isPending={deactivateUser.isPending}
+          error={deactivateUser.error}
+          onConfirm={() =>
+            deactivateUser.mutate(
+              { userId: user.id, changes: { isActive: false } },
+              { onSuccess: () => setIsConfirmOpen(false) },
+            )
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -106,7 +114,7 @@ export function TeamPage() {
             <TableBody>
               {isPending ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground">
+                  <TableCell colSpan={isAdmin ? 4 : 3} className="text-muted-foreground">
                     Loading…
                   </TableCell>
                 </TableRow>
