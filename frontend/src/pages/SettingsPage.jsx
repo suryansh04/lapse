@@ -5,6 +5,7 @@ import { FormError } from '@/components/forms/FormError';
 import { PageContainer } from '@/components/PageContainer';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
@@ -60,12 +61,11 @@ function ProfileForm({ user }) {
       <Field id="profileEmail" label="Email" hint="Ask an admin to change your email.">
         {(props) => <Input {...props} value={user.email} disabled />}
       </Field>
-      <label className="flex items-start gap-3 rounded-xl border p-4">
-        <input
-          type="checkbox"
-          className="mt-1 accent-primary"
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-4">
+        <Checkbox
+          className="mt-0.5"
           checked={emailAlerts}
-          onChange={(event) => setEmailAlerts(event.target.checked)}
+          onCheckedChange={(checked) => setEmailAlerts(checked === true)}
         />
         <span className="space-y-1">
           <span className="block text-sm font-medium">Email me alerts</span>

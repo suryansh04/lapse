@@ -6,6 +6,7 @@ import { Field } from '@/components/forms/Field';
 import { FormError } from '@/components/forms/FormError';
 import { NativeSelect } from '@/components/forms/NativeSelect';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate, toDateInputValue } from '@/lib/format';
@@ -242,14 +243,12 @@ export function ItemForm({
               return (
                 <label
                   key={day}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm has-checked:border-primary has-checked:bg-primary/10 has-checked:text-primary"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/10 has-data-[state=checked]:text-primary"
                 >
-                  <input
-                    type="checkbox"
-                    className="accent-primary"
+                  <Checkbox
                     checked={isChecked}
                     disabled={isChecked && values.alertDays.length === 1}
-                    onChange={() => toggleAlertDay(day)}
+                    onCheckedChange={() => toggleAlertDay(day)}
                   />
                   {day} day{day === 1 ? '' : 's'}
                 </label>
@@ -293,13 +292,12 @@ export function ItemForm({
         </div>
 
         {values.type === 'ssl_certificate' ? (
-          <label className="flex items-start gap-3 rounded-xl border p-4 md:col-span-2">
-            <input
-              type="checkbox"
-              className="mt-1 accent-primary"
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 md:col-span-2">
+            <Checkbox
+              className="mt-0.5"
               checked={canAutoCheck && values.autoCheck}
               disabled={!canAutoCheck}
-              onChange={(event) => setValue('autoCheck', event.target.checked)}
+              onCheckedChange={(checked) => setValue('autoCheck', checked === true)}
             />
             <span className="space-y-1">
               <span className="block text-sm font-medium">Check the certificate every day</span>
