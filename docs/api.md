@@ -1,270 +1,134 @@
-# Lapse API Design
+# Lapse API
 
-Version: v1
-Base URL: `/api/v1`
-Format: JSON. Field names use camelCase. Dates use ISO 8601 in UTC.
-Auth: `Authorization: Bearer <JWT>` on all routes, except `POST /sessions` and `POST /job-runs`.
-Job auth: `POST /job-runs` needs the header `X-Job-Secret: <JOB_SECRET>`.
+- **Base URL:** `/api/v1`. JSON only, camelCase fields, ISO 8601 dates in UTC.
+- **Auth:** `Authorization: Bearer <JWT>` on every route except `POST /sessions` and `POST /job-runs`. The job route needs `X-Job-Secret: <JOB_SECRET>`.
+- **Responses:** success is `{ data, meta }`; errors are `{ error: { code, message, details? } }` (`details` only on validation errors).
 
----
+## Endpoints
 
-## 1. Endpoints
-
-| Method | Route | Function | Success | Access |
+| Method | Route | Does | Success | Who |
 |---|---|---|---|---|
-| POST | `/sessions` | Log in. Returns a JWT. | 200 | All |
-| GET | `/users/me` | Get my profile | 200 | User |
-| PATCH | `/users/me` | Change my settings or my password | 200 | User |
+| POST | `/sessions` | Log in, returns a JWT | 200 | Anyone |
+| GET | `/users/me` | My profile | 200 | User |
+| PATCH | `/users/me` | Change my name, email alerts or password | 200 | User |
 | GET | `/users` | List users | 200 | User |
 | POST | `/users` | Add a user | 201 | Admin |
-| PATCH | `/users/{userId}` | Change a user. `isActive: false` deactivates. `isActive: true` reactivates. | 200 | Admin |
+| PATCH | `/users/{userId}` | Change name or role; `isActive` deactivates or reactivates | 200 | Admin |
 | GET | `/items` | List items | 200 | User |
 | POST | `/items` | Add an item | 201 | User |
-| GET | `/items/{itemId}` | Get one item | 200 | User |
-| PATCH | `/items/{itemId}` | Change an item. `archived: false` restores an archived item (admin only). | 200 | User |
-| DELETE | `/items/{itemId}` | Archive an item (soft delete) | 204 | Admin |
-| POST | `/items/{itemId}/renewals` | Renew an item | 201 | User |
-| GET | `/items/{itemId}/activities` | Get the history of an item | 200 | User |
-| GET | `/users/me/notifications` | Get my alerts | 200 | User |
-| PATCH | `/users/me/notifications/{notificationId}` | Mark an alert as read | 200 | User |
-| GET | `/ssl-certificates/{domain}` | Read the live SSL expiry date of a domain | 200 | User |
-| GET | `/dashboard` | Get the status counts and the next items to expire | 200 | User |
-| POST | `/job-runs` | Run the daily expiry check, email alerts and SSL check | 200 | Secret key |
+| GET | `/items/{itemId}` | One item | 200 | User |
+| PATCH | `/items/{itemId}` | Change an item; `{ "archived": false }` restores one (admin) | 200 | User |
+| DELETE | `/items/{itemId}` | Archive (soft delete) | 204 | Admin |
+| POST | `/items/{itemId}/renewals` | Renew | 201 | User |
+| GET | `/items/{itemId}/activities` | Item history | 200 | User |
+| GET | `/users/me/notifications` | My alerts | 200 | User |
+| PATCH | `/users/me/notifications/{notificationId}` | Mark an alert read (`{ "read": true }`) | 200 | User |
+| GET | `/ssl-certificates/{domain}` | Read a site's live certificate expiry | 200 | User |
+| GET | `/dashboard` | `statusCounts`, `unownedCount`, `totalCount`, and `upcoming`: the next 5 active items not yet expired | 200 | User |
+| POST | `/job-runs` | Daily job: SSL check, alerts, emails | 200 | Secret |
 
-When a user is deactivated, the owner of their items is set to `null`. These items show as "unowned", and all admins get their alerts. A deactivated user gets 401 on all requests, also with a token that is still valid.
+Creates return **201** with a `Location` header. `POST /sessions` and `POST /job-runs` return **200**, because a token and a job run are not stored resources with a URL. Deletes return **204**.
 
-### Request bodies with special rules
+Actions are resources, not verbs: renewing is `POST /items/{itemId}/renewals`, logging in is `POST /sessions`. Children nest one level under their parent (`/items/{itemId}/activities`).
 
-| Route | Body | Rule |
-|---|---|---|
-| `PATCH /users/me` | `{ "name", "emailAlerts" }` | Change the profile and settings |
-| `PATCH /users/me` | `{ "currentPassword", "newPassword" }` | Change the password. `newPassword` must have a minimum of 8 characters and a maximum of 72 bytes (bcrypt reads only 72 bytes). If `currentPassword` is wrong, the server returns 400 `INVALID_CURRENT_PASSWORD`. |
-| `PATCH /users/{userId}` | `{ "name", "role", "isActive" }` | Change a user. An admin cannot change their own `role` or `isActive`. |
-| `PATCH /users/{userId}` | `{ "isActive": false }` | Deactivate. |
-| `PATCH /users/{userId}` | `{ "isActive": true }` | Reactivate. Items do not get their old owner back. |
-| `POST /items` | `{ "name", "type", "expiresAt", ... }` | `expiresAt` is a date (`2027-03-15`) or a date-time. A date is stored as the end of that day in UTC. For `ssl_certificate` and `domain`, `identifier` must be a domain name and is stored in lowercase. `autoCheck.enabled` is allowed only for `ssl_certificate` with an identifier. `owner` must be an active user. |
-| `PATCH /items/{itemId}` | Any item field | Change an item. Sending the current values changes nothing and does not change the version. An archived item returns 409 `ITEM_ARCHIVED` until it is restored. |
-| `PATCH /items/{itemId}` | `{ "archived": false }` | Restore an archived item. Admin only. Send it on its own. Returns 409 if an active item with the same `type` and `identifier` exists. |
-| `PATCH /users/me/notifications/{notificationId}` | `{ "read": true }` | Mark as read. Sending it again has no other effect. |
+## Business rules
 
----
+- **Status** is calculated on every read, never stored:
 
-## 2. Naming rules
+  | Status | Rule |
+  |---|---|
+  | `expired` | `expiresAt < now` |
+  | `critical` | `now <= expiresAt <= now + 7 days` |
+  | `warning` | `now + 7 days < expiresAt <= now + 30 days` |
+  | `ok` | `expiresAt > now + 30 days` |
 
-- Use plural nouns for collections: `/items`, `/users`.
-- Do not use verbs in routes. An action is a new resource:
+- **Dates:** a plain date (`2027-03-15`) means the end of that day in UTC.
+- **Identifiers:** for `ssl_certificate` and `domain` they must be domain names, stored in lowercase. One active item per `type` + `identifier`.
+- **Auto-check:** `autoCheck.enabled` is allowed only for an `ssl_certificate` with an identifier.
+- **Owners:** must be active users. Deactivating a user unassigns their items, and unowned items alert every admin; reactivating does not give the items back. A deactivated user gets 401, even with a valid token.
+- **Admins** cannot change their own role or active state.
+- **Passwords:** 8 characters minimum, 72 bytes maximum (bcrypt's limit). To change one, send `{ currentPassword, newPassword }` together.
+- **Archived items** must be restored before they can be changed (409 `ITEM_ARCHIVED`). Send `{ "archived": false }` on its own; it returns 409 `DUPLICATE_ITEM` if an active item with the same type and identifier exists.
+- **History** actions: `created`, `updated`, `renewed`, `owner_changed`, `archived`, `restored`, `auto_detected`. `actor: null` means the daily job made the change.
 
-| Action | Route |
-|---|---|
-| Log in | `POST /sessions` |
-| Renew | `POST /items/{itemId}/renewals` |
-| Deactivate a user | `PATCH /users/{userId}` with `{ "isActive": false }` |
-| Mark an alert as read | `PATCH /users/me/notifications/{notificationId}` with `{ "read": true }` |
-| Run the daily job | `POST /job-runs` |
+## Safe retries and concurrent edits
 
-- Nest a child resource under its parent. Use one level only: `/items/{itemId}/activities`.
-- Do not nest when a query string is clearer, for example `/items?owner=unowned`.
-
----
-
-## 3. Idempotency
-
-| Method | Idempotent | How |
-|---|---|---|
-| GET | Yes | It only reads data. |
-| PATCH | Yes | It sets fields to fixed values. It does not use increments. |
-| DELETE | Yes | A second delete also returns 204, because the item stays archived. |
-| POST | No. Made safe with a key. | The client sends an `Idempotency-Key` header (UUID v4). |
-
-### Idempotency-Key
-
-Applies to: `POST /items`, `POST /users`, `POST /items/{itemId}/renewals`, `POST /job-runs`.
+**Idempotency-Key** (optional, on `POST /items`, `POST /users`, `POST /items/{itemId}/renewals`): a UUID, or any 8–100 letters, digits, `-` and `_`. Any other format returns 400.
 
 | Case | Result |
 |---|---|
-| New key | The server runs the request. It saves the response only if the status is 2xx. |
-| Same key, same body | The server sends back the saved response (status, body, `Location` and `ETag`) with the header `Idempotent-Replayed: true`. It does not create a copy. |
+| New key | Runs the request. Only a 2xx response is stored, for 24 hours. |
+| Same key, same body | Replays the stored status, body, `Location` and `ETag`, with `Idempotent-Replayed: true` |
 | Same key, different body | 422 `IDEMPOTENCY_KEY_REUSED` |
 | Same key, first request still running | 409 `REQUEST_IN_PROGRESS` |
-| First request failed (4xx or 5xx) | The key is freed. The client can fix the request and retry with the same key. |
+| First request failed | The key is freed, so the client can fix the body and retry |
 
-- Key format: 8–100 characters (letters, digits, `-`, `_`). A UUID v4 is correct.
-- The key is optional. Without it, the request runs as normal.
-- The server keeps each key in the `idempotencykeys` collection for 24 hours (TTL index).
-- For `POST /job-runs`, the server sets the key to the UTC date (`daily-YYYY-MM-DD`), so only one run occurs each day. A second call on the same day returns the saved 200 result with `Idempotent-Replayed: true`.
+`POST /job-runs` uses the UTC date as its key, so the job runs at most once per day; a second call replays the first result.
 
-### Lost updates (ETag)
+**ETag / If-Match:** `GET`, `PATCH` and the `POST` routes (create, renew) for one item return `ETag: "<version>"`. Every change raises the version, including changes by the daily job. Send `If-Match` on `PATCH /items/{itemId}` and on renewals; if the item changed since you read it, the API returns 412. `GET`, `PATCH` and `DELETE` are idempotent: sending the same values again changes nothing.
 
-- `GET`, `POST` and `PATCH` on one item return an `ETag` header, which holds the item version, for example `"3"`.
-- Each change to an item adds 1 to its version. This includes changes made by the daily job and by user deactivation.
-- `PATCH /items/{itemId}` and `POST /items/{itemId}/renewals` can send `If-Match: <ETag>`.
-- If the item changed after the client read it, the server returns 412.
+## Lists
 
----
+**Pages** for `/items` and `/users`: `?page=2&limit=20` returns `meta: { page, limit, total, totalPages }`.
+**Cursors** for activities and notifications (they only grow, newest first): `?cursor=...&limit=20` returns `meta: { nextCursor, hasMore }`. Notifications also return `meta.unreadCount`.
+`limit` defaults to 20, maximum 100.
 
-## 4. Pagination
+`/items` query parameters:
 
-| Resource | Method | Reason |
+| Parameter | Example | Notes |
 |---|---|---|
-| `/items`, `/users` | Page + limit | The data is small. The UI needs page numbers and a total. Users sort by many fields. |
-| `/items/{itemId}/activities`, `/users/me/notifications` | Cursor | The data only grows and shows newest first. A cursor does not skip or repeat rows when new rows arrive. |
+| `sort` | `-expiresAt` | `expiresAt` (default), `name`, `createdAt`; `-` means descending |
+| `status` | `critical,warning` | Comma means OR |
+| `type` | `ssl_certificate,domain` | Comma means OR |
+| `owner` | `me` | `me`, `unowned` or a user ID |
+| `q` | `acme` | Searches name, identifier and provider |
+| `expiresAfter`, `expiresBefore` | `2027-01-31` | Dates |
+| `includeArchived` | `true` | Default `false` |
 
-### Page + limit
+`/users` takes `isActive=true|false`; notifications take `unread=true`. **Any unknown parameter returns 400**, on every route.
 
-Request: `GET /api/v1/items?page=2&limit=20`
+## Rate limits
 
-```json
-{
-  "data": [],
-  "meta": { "page": 2, "limit": 20, "total": 57, "totalPages": 3 }
-}
-```
-
-### Cursor
-
-Request: `GET /api/v1/users/me/notifications?cursor=eyJ0Ijo...&limit=20`
-
-```json
-{
-  "data": [],
-  "meta": { "nextCursor": "eyJ0Ijo...", "hasMore": true }
-}
-```
-
-- The cursor is an opaque base64 value of `{ createdAt, _id }`.
-- `limit`: the default is 20 and the maximum is 100.
-
----
-
-## 5. Sorting and filtering
-
-| Parameter | Example | Rule |
-|---|---|---|
-| `sort` | `sort=-expiresAt` | A minus sign means descending. Allowed fields: `expiresAt`, `name`, `createdAt`. Default: `expiresAt`. |
-| `type` | `type=ssl_certificate,domain` | A comma means OR. |
-| `status` | `status=critical,warning` | `expired`, `critical`, `warning` or `ok` |
-| `owner` | `owner=me` | `me`, `unowned` or a user ID |
-| `q` | `q=acme` | Search in `name`, `identifier` and `provider`. The server escapes regex characters. |
-| `expiresAfter` | `expiresAfter=2026-12-01` | ISO date |
-| `expiresBefore` | `expiresBefore=2027-01-31` | ISO date |
-| `includeArchived` | `includeArchived=true` | The default is `false`. |
-
-Example:
-
-```
-GET /api/v1/items?status=critical&type=ssl_certificate&owner=me&sort=expiresAt&page=1&limit=20
-```
-
-If a request has an unknown parameter or a bad value, the server returns 400.
-
-### Notification parameters
-
-| Parameter | Example | Rule |
-|---|---|---|
-| `unread` | `unread=true` | Return only alerts that are not read |
-
-The response always includes `meta.unreadCount`, so the client can show the count on the bell:
-
-```json
-{
-  "data": [],
-  "meta": { "nextCursor": "eyJ0Ijo...", "hasMore": true, "unreadCount": 3 }
-}
-```
-
-### Dashboard response
-
-```json
-{
-  "data": {
-    "statusCounts": { "expired": 1, "critical": 2, "warning": 3, "ok": 10 },
-    "unownedCount": 2,
-    "totalCount": 16,
-    "upcoming": []
-  }
-}
-```
-
-`upcoming` holds the next 5 active items that have not expired yet, with their status.
-
-### Activity actions
-
-`created`, `updated`, `renewed`, `owner_changed`, `archived`, `restored`, `auto_detected`. An activity with `actor: null` was made by the system (the daily SSL check).
-
-### Status rules
-
-The server calculates the status. It does not store it.
-
-| Status | Rule |
-|---|---|
-| `expired` | `expiresAt < now` |
-| `critical` | `now <= expiresAt <= now + 7 days` |
-| `warning` | `now + 7 days < expiresAt <= now + 30 days` |
-| `ok` | `expiresAt > now + 30 days` |
-
----
-
-## 6. Rate limiting
-
-| Route | Limit | Key |
+| Route | Limit | Counted per |
 |---|---|---|
 | `POST /sessions` | 5 per 15 min | IP + email |
 | `GET /ssl-certificates/{domain}` | 10 per min | User |
-| All other write requests | 60 per min | User |
-| All other read requests | 300 per min | User |
-| `POST /job-runs` | 2 per UTC day (resets at 00:00 UTC) | Secret key |
+| Other writes | 60 per min | User |
+| Other reads | 300 per min | User |
+| `POST /job-runs` | 2 per UTC day | Day |
 
-- Response headers: `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`.
-- When the limit is reached, the server returns 429 with a `Retry-After` header.
-- Tool: `express-rate-limit`. Set `trust proxy`, because Render runs the app behind a proxy.
-- Known limitation: the counters are kept in memory, so they work only with one server instance.
+Responses carry `RateLimit-*` headers; over the limit, the API returns 429 with `Retry-After`. The counters live in memory, so they assume one API instance.
 
----
-
-## 7. Response format
-
-| Case | Format |
-|---|---|
-| Success | `{ "data": ..., "meta": ... }` |
-| Error | `{ "error": { "code": "...", "message": "...", "details": [...] } }` |
-| Create | 201, plus a `Location` header with the URL of the new resource |
-| Action without a stored resource (`POST /sessions`, `POST /job-runs`) | 200 |
-| Delete | 204, no body |
-
-Error example:
+## Errors
 
 ```json
 {
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Request data is not valid",
-    "details": [{ "field": "expiresAt", "message": "Must be a valid date" }]
+    "details": [{ "field": "body.expiresAt", "message": "Invalid input" }]
   }
 }
 ```
 
----
-
-## 8. Status codes
-
-| Code | Error code | When |
+| Status | Code | When |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | Data or a parameter is not valid |
-| 400 | `INVALID_CURRENT_PASSWORD` | The current password is wrong when the user changes their password |
-| 401 | `UNAUTHENTICATED` | No token, or the token is not valid |
-| 403 | `FORBIDDEN` | Not an admin |
-| 404 | `NOT_FOUND` | The resource does not exist |
-| 400 | `SELF_UPDATE_NOT_ALLOWED` | An admin tries to change their own role or active state |
-| 400 | `DOMAIN_NOT_ALLOWED` | The domain points to a private network address (SSRF protection) |
-| 409 | `DUPLICATE_ITEM` | An active item with the same `type` and `identifier` exists |
-| 409 | `ITEM_ARCHIVED` | The item is archived. Restore it before you change it. |
-| 409 | `EMAIL_TAKEN` | A user with this email exists |
-| 409 | `REQUEST_IN_PROGRESS` | A request with the same `Idempotency-Key` is still running |
-| 409 | `DUPLICATE_KEY` | A unique index blocked a duplicate (race condition) |
-| 413 | `PAYLOAD_TOO_LARGE` | The body is larger than 100 KB |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` | The body uses a charset or compression that the server cannot read |
-| 412 | `PRECONDITION_FAILED` | `If-Match` does not match the current version, or the item changed during the save |
-| 422 | `IDEMPOTENCY_KEY_REUSED` | The same key was sent with a different body |
+| 400 | `VALIDATION_ERROR` | Invalid body, parameter or JSON |
+| 400 | `INVALID_CURRENT_PASSWORD` | Wrong current password |
+| 400 | `SELF_UPDATE_NOT_ALLOWED` | Admin changing their own role or active state |
+| 400 | `DOMAIN_NOT_ALLOWED` | Domain points to a private network (SSRF guard) |
+| 401 | `UNAUTHENTICATED` | Missing, invalid or expired token, or wrong job secret |
+| 403 | `FORBIDDEN` | Admin only |
+| 404 | `NOT_FOUND` | Unknown resource or route |
+| 409 | `DUPLICATE_ITEM` | Active item with the same type and identifier exists |
+| 409 | `ITEM_ARCHIVED` | Restore the item first |
+| 409 | `EMAIL_TAKEN` | Email already in use |
+| 409 | `REQUEST_IN_PROGRESS` | Same Idempotency-Key still running |
+| 409 | `DUPLICATE_KEY` | A unique index blocked a race |
+| 412 | `PRECONDITION_FAILED` | `If-Match` is out of date |
+| 413 | `PAYLOAD_TOO_LARGE` | Body over 100 KB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Unreadable charset or compression |
+| 422 | `IDEMPOTENCY_KEY_REUSED` | Same key, different body |
 | 429 | `RATE_LIMITED` | Too many requests |
-| 500 | `INTERNAL_ERROR` | An unexpected server error. Details go to the server log only. |
-| 502 | `SSL_LOOKUP_FAILED` | The domain was not found, or its server did not respond in 5 seconds |
+| 500 | `INTERNAL_ERROR` | Unexpected error (details only in the server log) |
+| 502 | `SSL_LOOKUP_FAILED` | Domain not found, or no answer within 5 seconds |
