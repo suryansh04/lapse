@@ -3,20 +3,30 @@ import { buildCursorFilter, buildCursorPage, newestFirstSort } from '../../utils
 import { Item } from '../items/item.model.js';
 import { Activity } from './activity.model.js';
 
-export function logActivity({ itemId, actorId = null, action, changes = null }) {
-  return Activity.create({ item: itemId, actor: actorId, action, changes });
+// History is written after the change is saved. If it fails, the request must still
+// succeed: an error would make the client retry a change that is already done.
+async function writeHistory(write) {
+  try {
+    await write();
+  } catch (err) {
+    console.error('Failed to write item history', err);
+  }
+}
+
+const toActivity = ({ itemId, actorId = null, action, changes = null }) => ({
+  item: itemId,
+  actor: actorId,
+  action,
+  changes,
+});
+
+export function logActivity(entry) {
+  return writeHistory(() => Activity.create(toActivity(entry)));
 }
 
 export async function logActivities(entries) {
   if (entries.length === 0) return;
-  await Activity.insertMany(
-    entries.map(({ itemId, actorId = null, action, changes = null }) => ({
-      item: itemId,
-      actor: actorId,
-      action,
-      changes,
-    })),
-  );
+  await writeHistory(() => Activity.insertMany(entries.map(toActivity)));
 }
 
 export async function listItemActivities(itemId, { cursor, limit }) {
