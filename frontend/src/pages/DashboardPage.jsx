@@ -38,7 +38,10 @@ function buildMetricCards(summary) {
       status: 'ok',
       label: 'Items tracked',
       value: totalCount,
-      footnote: unownedCount > 0 ? `${unownedCount} have no owner` : 'Every item has an owner',
+      footnote:
+        unownedCount > 0
+          ? `${unownedCount} ${unownedCount === 1 ? 'has' : 'have'} no owner`
+          : 'Every item has an owner',
     },
   ];
 }
