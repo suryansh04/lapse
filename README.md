@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src=".github/assets/logo.svg" alt="" width="72">
+
 # Lapse
 
 **Know what expires before it breaks.**
@@ -82,7 +84,7 @@ The full API design is in [docs/api.md](docs/api.md). The diagram source is [arc
 | Frontend | React 19, React Router, Vite, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, axios |
 | Backend | Node.js, Express 5, Mongoose, Zod, JWT, bcryptjs, Helmet, Nodemailer, express-rate-limit |
 | Database | MongoDB Atlas |
-| Tests and quality | Node test runner + mongodb-memory-server (110 tests), Vitest + Testing Library (34 tests), ESLint, Prettier, GitHub Actions |
+| Tests and quality | Node test runner + mongodb-memory-server (121 tests), Vitest + Testing Library (40 tests), ESLint, Prettier, GitHub Actions |
 | Hosting | Vercel (frontend), Render (API) |
 
 ## Run locally
