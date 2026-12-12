@@ -66,7 +66,7 @@ How I used the Code0 VS Code extension to build Lapse.
 
 ## 5. ItemTable and ItemFilters
 
-**Task:** the 2 components that the dashboard and items pages already imported, styled like the Watermelon Astrix toolbar. I gave the exact props, the API fields, the components to reuse, a 300 ms search delay and the tests to write.
+**Task:** the 2 components that the dashboard and items pages already imported. I gave the exact props, the API fields, the components to reuse, a 300 ms search delay and the tests to write.
 
 **How Code0 helped:**
 - A table with fixed columns, loading skeletons and an empty state.
