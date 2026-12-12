@@ -2,5 +2,6 @@ import * as sessionService from './session.service.js';
 
 export async function createSession(req, res) {
   const session = await sessionService.createSession(req.validated.body);
-  res.status(201).json({ data: session });
+  // 200, not 201: a token is not a stored resource with its own URL.
+  res.json({ data: session });
 }

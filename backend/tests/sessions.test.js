@@ -10,7 +10,7 @@ describe('POST /api/v1/sessions', () => {
 
     const res = await api.post('/api/v1/sessions').send({ email: user.email, password });
 
-    assert.equal(res.status, 201);
+    assert.equal(res.status, 200);
     assert.ok(res.body.data.token);
     assert.equal(res.body.data.user.email, user.email);
     assert.equal(res.body.data.user.passwordHash, undefined);
@@ -24,7 +24,7 @@ describe('POST /api/v1/sessions', () => {
       .post('/api/v1/sessions')
       .send({ email: user.email.toUpperCase(), password });
 
-    assert.equal(res.status, 201);
+    assert.equal(res.status, 200);
   });
 
   it('gives the same 401 for a wrong password and an unknown email', async () => {

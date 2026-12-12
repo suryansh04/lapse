@@ -73,7 +73,7 @@ describe('GET and PATCH /api/v1/users/me', () => {
     const login = await api
       .post('/api/v1/sessions')
       .send({ email: user.email, password: 'brand-new-pass' });
-    assert.equal(login.status, 201);
+    assert.equal(login.status, 200);
   });
 
   it('rejects a new password without the current password', async () => {

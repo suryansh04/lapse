@@ -12,7 +12,7 @@ Job auth: `POST /job-runs` needs the header `X-Job-Secret: <JOB_SECRET>`.
 
 | Method | Route | Function | Success | Access |
 |---|---|---|---|---|
-| POST | `/sessions` | Log in. Returns a JWT. | 201 | All |
+| POST | `/sessions` | Log in. Returns a JWT. | 200 | All |
 | GET | `/users/me` | Get my profile | 200 | User |
 | PATCH | `/users/me` | Change my settings or my password | 200 | User |
 | GET | `/users` | List users | 200 | User |
@@ -29,7 +29,7 @@ Job auth: `POST /job-runs` needs the header `X-Job-Secret: <JOB_SECRET>`.
 | PATCH | `/users/me/notifications/{notificationId}` | Mark an alert as read | 200 | User |
 | GET | `/ssl-certificates/{domain}` | Read the live SSL expiry date of a domain | 200 | User |
 | GET | `/dashboard` | Get the status counts and the next items to expire | 200 | User |
-| POST | `/job-runs` | Run the daily expiry check, email alerts and SSL check | 201 | Secret key |
+| POST | `/job-runs` | Run the daily expiry check, email alerts and SSL check | 200 | Secret key |
 
 When a user is deactivated, the owner of their items is set to `null`. These items show as "unowned", and all admins get their alerts. A deactivated user gets 401 on all requests, also with a token that is still valid.
 
@@ -38,7 +38,7 @@ When a user is deactivated, the owner of their items is set to `null`. These ite
 | Route | Body | Rule |
 |---|---|---|
 | `PATCH /users/me` | `{ "name", "emailAlerts" }` | Change the profile and settings |
-| `PATCH /users/me` | `{ "currentPassword", "newPassword" }` | Change the password. `newPassword` must have a minimum of 8 characters. If `currentPassword` is wrong, the server returns 400 `INVALID_CURRENT_PASSWORD`. |
+| `PATCH /users/me` | `{ "currentPassword", "newPassword" }` | Change the password. `newPassword` must have a minimum of 8 characters and a maximum of 72 bytes (bcrypt reads only 72 bytes). If `currentPassword` is wrong, the server returns 400 `INVALID_CURRENT_PASSWORD`. |
 | `PATCH /users/{userId}` | `{ "name", "role", "isActive" }` | Change a user. An admin cannot change their own `role` or `isActive`. |
 | `PATCH /users/{userId}` | `{ "isActive": false }` | Deactivate. |
 | `PATCH /users/{userId}` | `{ "isActive": true }` | Reactivate. Items do not get their old owner back. |
@@ -91,7 +91,7 @@ Applies to: `POST /items`, `POST /users`, `POST /items/{itemId}/renewals`, `POST
 - Key format: 8–100 characters (letters, digits, `-`, `_`). A UUID v4 is correct.
 - The key is optional. Without it, the request runs as normal.
 - The server keeps each key in the `idempotencykeys` collection for 24 hours (TTL index).
-- For `POST /job-runs`, the server sets the key to the UTC date (`daily-YYYY-MM-DD`), so only one run occurs each day. A second call on the same day returns the saved 201 result with `Idempotent-Replayed: true`.
+- For `POST /job-runs`, the server sets the key to the UTC date (`daily-YYYY-MM-DD`), so only one run occurs each day. A second call on the same day returns the saved 200 result with `Idempotent-Replayed: true`.
 
 ### Lost updates (ETag)
 
@@ -212,7 +212,7 @@ The server calculates the status. It does not store it.
 | `GET /ssl-certificates/{domain}` | 10 per min | User |
 | All other write requests | 60 per min | User |
 | All other read requests | 300 per min | User |
-| `POST /job-runs` | 2 per day | Secret key |
+| `POST /job-runs` | 2 per UTC day (resets at 00:00 UTC) | Secret key |
 
 - Response headers: `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`.
 - When the limit is reached, the server returns 429 with a `Retry-After` header.
@@ -228,6 +228,7 @@ The server calculates the status. It does not store it.
 | Success | `{ "data": ..., "meta": ... }` |
 | Error | `{ "error": { "code": "...", "message": "...", "details": [...] } }` |
 | Create | 201, plus a `Location` header with the URL of the new resource |
+| Action without a stored resource (`POST /sessions`, `POST /job-runs`) | 200 |
 | Delete | 204, no body |
 
 Error example:
@@ -261,6 +262,7 @@ Error example:
 | 409 | `REQUEST_IN_PROGRESS` | A request with the same `Idempotency-Key` is still running |
 | 409 | `DUPLICATE_KEY` | A unique index blocked a duplicate (race condition) |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is larger than 100 KB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | The body uses a charset or compression that the server cannot read |
 | 412 | `PRECONDITION_FAILED` | `If-Match` does not match the current version, or the item changed during the save |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | The same key was sent with a different body |
 | 429 | `RATE_LIMITED` | Too many requests |
