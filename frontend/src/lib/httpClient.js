@@ -13,10 +13,10 @@ export class ApiRequestError extends Error {
 
 export const SESSION_EXPIRED_EVENT = 'lapse:session-expired';
 
-export const httpClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api/v1',
-  timeout: 15_000,
-});
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api/v1';
+
+// 60 s, because the free Render instance needs up to ~50 s to wake up.
+export const httpClient = axios.create({ baseURL: API_URL, timeout: 60_000 });
 
 httpClient.interceptors.request.use((config) => {
   const token = readAuthToken();
@@ -49,5 +49,14 @@ httpClient.interceptors.response.use(
     );
   },
 );
+
+// Starts a sleeping API early, so it is awake by the time the user logs in.
+export async function wakeUpApi() {
+  try {
+    await httpClient.get(new URL('/health', API_URL).href);
+  } catch {
+    // The real request shows any error.
+  }
+}
 
 export const newIdempotencyKey = () => crypto.randomUUID();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { Field } from '@/components/forms/Field';
 import { FormError } from '@/components/forms/FormError';
@@ -6,12 +6,14 @@ import { LapseLogo } from '@/components/layout/LapseLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
+import { wakeUpApi } from '@/lib/httpClient';
 
 const DEMO_ACCOUNT = {
   email: import.meta.env.VITE_DEMO_EMAIL,
   password: import.meta.env.VITE_DEMO_PASSWORD,
 };
 const hasDemoAccount = Boolean(DEMO_ACCOUNT.email && DEMO_ACCOUNT.password);
+const SLOW_LOGIN_MS = 3000;
 
 function DemoAccount({ disabled, onUse }) {
   return (
@@ -36,18 +38,28 @@ export function LoginPage() {
   const location = useLocation();
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
+
+  useEffect(() => {
+    wakeUpApi();
+  }, []);
 
   if (user) return <Navigate to={location.state?.from ?? '/'} replace />;
 
   async function logInWith(credentials) {
     setIsSubmitting(true);
     setError(null);
+    // A normal login takes under a second; longer means the free server is waking up.
+    const slowTimer = setTimeout(() => setIsSlow(true), SLOW_LOGIN_MS);
     try {
       await logIn(credentials);
       navigate(location.state?.from ?? '/', { replace: true });
     } catch (loginError) {
       setError(loginError);
       setIsSubmitting(false);
+    } finally {
+      clearTimeout(slowTimer);
+      setIsSlow(false);
     }
   }
 
@@ -98,6 +110,11 @@ export function LoginPage() {
           <Button type="submit" className="h-10" disabled={isSubmitting}>
             {isSubmitting ? 'Logging in…' : 'Log in'}
           </Button>
+          {isSlow ? (
+            <p role="status" className="text-center text-sm text-muted-foreground">
+              Starting the server. On the free plan this can take up to a minute.
+            </p>
+          ) : null}
         </form>
 
         {hasDemoAccount ? (
