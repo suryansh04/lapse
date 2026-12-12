@@ -42,7 +42,7 @@ This log records the tasks where I used the Code0 VS Code extension during the b
   - I read both files line by line against the spec.
   - I ran `npm test`, `npx eslint .` and `npx prettier --check .`. Prettier failed, Code0 fixed it, and all checks passed.
 - **Result:** The model and 7 tests are in the project. The duplicate-item rule is enforced by the database, not only by code.
-- **Commit:** `a08a08a` feat: add item model and indexes
+- **Commit:** [`a08a08a`](https://github.com/suryansh04/lapse/commit/a08a08a) feat: add item model and indexes
 
 ---
 
@@ -64,7 +64,7 @@ This log records the tasks where I used the Code0 VS Code extension during the b
 - **Follow-up fix (the replay bug):** The idempotency record now saves the `ETag` header and sends it again on a replay. I added a test check. Without the fix, this check fails. With the fix, all tests pass.
 - **Code0 mistakes:** None found. It ran `prettier --write` itself this time.
 - **Result:** Renewals work with optimistic locking and safe retries. A retried request now also gets the ETag, so the client can update the item without an extra GET.
-- **Commit:** `c94feb3` feat: add item renewal endpoint; follow-up fix `0bcf846` fix: replay ETag header for idempotent requests
+- **Commit:** [`c94feb3`](https://github.com/suryansh04/lapse/commit/c94feb3) feat: add item renewal endpoint; follow-up fix [`0bcf846`](https://github.com/suryansh04/lapse/commit/0bcf846) fix: replay ETag header for idempotent requests
 
 ---
 
@@ -83,7 +83,7 @@ This log records the tasks where I used the Code0 VS Code extension during the b
   - I ran `npm test` (110 of 110), ESLint and Prettier.
 - **Code0 mistakes:** None. It did not run the mutation test because the plan did not allow source changes, and it told me so.
 - **Result:** The status rules are locked. The list filter and the status badge cannot disagree without a failing test.
-- **Commit:** `156c49c` test: add status rule unit tests
+- **Commit:** [`156c49c`](https://github.com/suryansh04/lapse/commit/156c49c) test: add status rule unit tests
 
 ---
 
@@ -107,7 +107,7 @@ This log records the tasks where I used the Code0 VS Code extension during the b
   - After the fix: the test checks the response and `IdempotencyKey.findOne().lean()`. `npm test` passed 45 of 45. ESLint and Prettier passed.
   - I checked that `res.json` must still return `res` at once, so `saveThenSend` correctly runs without `await`. Its own `try/catch` handles save errors.
 - **Result:** Replays now match the first response exactly. The password hash is not sent or stored. A test stops this bug from coming back.
-- **Commit:** `f8af072` feat: add idempotency keys and rate limiting (the fix was made before the first commit, so it is part of this commit)
+- **Commit:** [`f8af072`](https://github.com/suryansh04/lapse/commit/f8af072) feat: add idempotency keys and rate limiting (the fix was made before the first commit, so it is part of this commit)
 
 ---
 
