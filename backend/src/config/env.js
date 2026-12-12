@@ -7,7 +7,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('1d'),
   JOB_SECRET: z.string().min(32),
-  CLIENT_ORIGIN: z.url(),
+  // Browsers send the Origin without a trailing slash; a copied URL often has one.
+  CLIENT_ORIGIN: z.url().transform((url) => url.replace(/\/+$/, '')),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),
