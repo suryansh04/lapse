@@ -13,7 +13,7 @@ import {
 
 export const userRoutes = Router();
 
-userRoutes.get('/users/me', userController.getMe);
+userRoutes.get('/users/me', validateRequest({}), userController.getMe);
 userRoutes.patch('/users/me', validateRequest({ body: updateMeSchema }), userController.updateMe);
 
 userRoutes.get(

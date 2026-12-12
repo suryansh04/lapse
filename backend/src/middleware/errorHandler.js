@@ -10,6 +10,14 @@ function toApiError(err) {
   if (err.type === 'entity.too.large') {
     return new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
   }
+  // Other body-parser errors (they set expose): a body it cannot decode (400), or an
+  // unknown charset or compression (415).
+  if (err.expose && err.status === 400) {
+    return ApiError.badRequest('Request body could not be read');
+  }
+  if (err.expose && err.status === 415) {
+    return new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Request body could not be read');
+  }
   if (err instanceof mongoose.Error.CastError) {
     return ApiError.badRequest(`${err.path} is not valid`);
   }
@@ -18,7 +26,7 @@ function toApiError(err) {
       field: path,
       message,
     }));
-    return ApiError.badRequest('Request data is not valid', 'VALIDATION_ERROR', details);
+    return ApiError.invalidFields(details);
   }
   // A unique index caught a race that the service-level check missed.
   if (err.code === 11000) {
