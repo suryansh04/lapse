@@ -21,7 +21,10 @@ Every team depends on things that quietly expire: website certificates, domain n
 
 Lapse is one shared list of these things. You add each one with its expiry date and an owner. Lapse shows what expires soon, and reminds the owner in the app and by email before the date. If an item has no owner, every admin gets the reminder. Lapse stores only names and dates, never the secret values.
 
-**Try it:** open the [live demo](https://lapse-flame.vercel.app) and click **Log in as demo user** (`demo@lapse.dev` / `lapse-demo-7xr3fl`). The server is on a free plan and sleeps when idle, so the first login can take up to a minute.
+**Try it:** open the [live demo](https://lapse-flame.vercel.app) and click **Log in as demo user** (`demo@lapse.dev` / `lapse-demo-7xr3fl`).
+
+> [!NOTE]
+> The API is hosted on Render's free plan, which sleeps after 15 minutes without traffic. The first request can take **up to a minute** while it starts up; the login page shows a message while it waits. After that, the app is fast.
 
 <p align="center">
   <img src=".github/assets/dashboard.webp" alt="The dashboard: counts by status and a 90-day runway of what expires next" width="100%">
