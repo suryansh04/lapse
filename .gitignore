@@ -24,3 +24,7 @@ Thumbs.db
 
 # Code0 local task plans
 .code0/
+
+# Local notes, not part of the project
+CLAUDE.md
+docs/design.html
