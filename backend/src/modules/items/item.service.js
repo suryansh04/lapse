@@ -41,7 +41,7 @@ function checkCrossFieldRules({ type, identifier, autoCheckEnabled }) {
   if (DOMAIN_TYPES.includes(type) && identifier) {
     const parsed = domainSchema.safeParse(identifier);
     if (!parsed.success) {
-      throw ApiError.badRequest('Request data is not valid', 'VALIDATION_ERROR', [
+      throw ApiError.invalidFields([
         { field: 'body.identifier', message: `Must be a domain name for type ${type}` },
       ]);
     }
@@ -49,7 +49,7 @@ function checkCrossFieldRules({ type, identifier, autoCheckEnabled }) {
   }
 
   if (autoCheckEnabled && (type !== 'ssl_certificate' || !normalizedIdentifier)) {
-    throw ApiError.badRequest('Request data is not valid', 'VALIDATION_ERROR', [
+    throw ApiError.invalidFields([
       { field: 'body.autoCheck', message: 'Needs type ssl_certificate and a domain identifier' },
     ]);
   }
@@ -59,9 +59,7 @@ function checkCrossFieldRules({ type, identifier, autoCheckEnabled }) {
 
 async function assertActiveOwner(ownerId) {
   if (ownerId && !(await User.exists({ _id: ownerId, isActive: true }))) {
-    throw ApiError.badRequest('Request data is not valid', 'VALIDATION_ERROR', [
-      { field: 'body.owner', message: 'Must be an active user' },
-    ]);
+    throw ApiError.invalidFields([{ field: 'body.owner', message: 'Must be an active user' }]);
   }
 }
 
@@ -188,12 +186,13 @@ export async function updateItem({ itemId, changes, actor, expectedVersion }) {
 
   const proposed = { ...changes };
   if ('type' in changes || 'identifier' in changes || 'autoCheck' in changes) {
-    const identifier = checkCrossFieldRules({
+    // A new type can change the stored form (domains are lowercase), so always propose it.
+    // An unchanged value is dropped by the sameValue check below.
+    proposed.identifier = checkCrossFieldRules({
       type: changes.type ?? item.type,
       identifier: 'identifier' in changes ? changes.identifier : item.identifier,
       autoCheckEnabled: (changes.autoCheck ?? item.autoCheck).enabled,
     });
-    if ('identifier' in changes) proposed.identifier = identifier;
   }
 
   const changedFields = Object.keys(proposed).filter(
@@ -231,7 +230,7 @@ export async function renewItem({ itemId, newExpiresAt, note, actor, expectedVer
     throw ApiError.conflict('ITEM_ARCHIVED', 'Restore this item before you renew it');
   }
   if (newExpiresAt <= item.expiresAt) {
-    throw ApiError.badRequest('Request data is not valid', 'VALIDATION_ERROR', [
+    throw ApiError.invalidFields([
       { field: 'body.newExpiresAt', message: 'Must be later than the current expiry date' },
     ]);
   }
