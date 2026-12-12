@@ -10,6 +10,7 @@ This log records the tasks where I used the Code0 VS Code extension during the b
 | 2 | `POST /items/{itemId}/renewals` with ETag check | API | Code-Zero | Done. 8 tests pass. Found a replay bug. |
 | 3 | `item.status.js` unit tests | Testing | Test Writer | Done. 8 tests pass. Proved by a mutation test. |
 | 4 | Password hash leak in idempotent replays | Debugging | Bug Hunter | Fixed. 45 of 45 tests pass. |
+| 5 | `ItemTable` and `ItemFilters` | Component | Code-Zero | Done. 7 tests pass. I fixed 2 layout bugs found in screenshots. |
 
 ## How I used Code0
 
