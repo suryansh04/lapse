@@ -67,7 +67,7 @@
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.627 0.194 149.214);
-  /* Not in the template: Lapse needs a fourth status colour for "warning". */
+  /* Not in the template: a fourth status colour. */
   --warning: oklch(0.666 0.157 70.08);
   --info: oklch(0.623 0.214 259.815);
   --border: oklch(0.9189 0 0 / 80%);
@@ -126,9 +126,13 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
+  /* Tailwind 4 dropped the pointer cursor on buttons. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
-/* Tooltips are inverted (dark on light, light on dark), as in the template. */
 [data-slot='tooltip-content'] {
   background-color: var(--foreground) !important;
   color: var(--background) !important;
@@ -147,7 +151,6 @@
   display: none;
 }
 
-/* Wide tables scroll sideways on small screens, with a thin visible bar. */
 [data-slot='table-container'],
 .no-scrollbar [data-slot='table-container'] {
   overflow-x: auto;
@@ -210,7 +213,6 @@
   padding-right: 2rem;
 }
 
-/* The dotted canvas behind the template's pipeline panel, used here for the expiry runway. */
 .pipeline-dots {
   background-image: radial-gradient(
     circle,
