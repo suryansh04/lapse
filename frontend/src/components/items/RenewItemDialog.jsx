@@ -15,17 +15,22 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate, toDateInputValue } from '@/lib/format';
 import { fieldErrorsFrom } from '@/lib/formErrors';
+import { DAY_MS } from '@/lib/itemStatus';
 
-// Most renewals are for one more year, so that is the suggested new date.
-function oneYearAfter(date) {
-  const next = new Date(date);
+// Most renewals are for one more year. An item that expired long ago is renewed from today,
+// so the suggestion is never a date in the past.
+function suggestedRenewalDate(expiresAt) {
+  const next = new Date(Math.max(new Date(expiresAt).getTime(), Date.now()));
   next.setUTCFullYear(next.getUTCFullYear() + 1);
   return toDateInputValue(next);
 }
 
+// The server needs a date later than the current expiry, so the first allowed day is the next one.
+const dayAfter = (date) => toDateInputValue(new Date(date).getTime() + DAY_MS);
+
 function RenewForm({ item, etag, onDone }) {
   const renewItem = useRenewItem(item.id);
-  const [newExpiresAt, setNewExpiresAt] = useState(() => oneYearAfter(item.expiresAt));
+  const [newExpiresAt, setNewExpiresAt] = useState(() => suggestedRenewalDate(item.expiresAt));
   const [note, setNote] = useState('');
   const fieldErrors = fieldErrorsFrom(renewItem.error);
   const error =
@@ -56,7 +61,7 @@ function RenewForm({ item, etag, onDone }) {
           <Input
             {...props}
             type="date"
-            min={toDateInputValue(item.expiresAt)}
+            min={dayAfter(item.expiresAt)}
             value={newExpiresAt}
             onChange={(event) => setNewExpiresAt(event.target.value)}
             required

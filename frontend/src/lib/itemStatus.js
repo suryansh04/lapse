@@ -39,11 +39,16 @@ export const ITEM_STATUSES = Object.keys(ITEM_STATUS_CONFIG);
 export const CRITICAL_DAYS = 7;
 export const WARNING_DAYS = 30;
 export const RUNWAY_DAYS = 90;
+// Older expired items are in the Expired card, so they cannot crowd out what expires soon.
+export const RUNWAY_PAST_DAYS = 30;
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Before expiry, a part of a day still counts as 1 day left. After expiry, it is the whole
+// days since then, at least 1: an expired item must never read "Today".
 export function daysUntil(date, now = new Date()) {
-  return Math.ceil((new Date(date).getTime() - now.getTime()) / DAY_MS);
+  const days = (new Date(date).getTime() - now.getTime()) / DAY_MS;
+  return days >= 0 ? Math.ceil(days) : -Math.max(1, Math.floor(-days));
 }
 
 export function formatDaysLeft(days) {

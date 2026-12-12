@@ -9,8 +9,10 @@ describe('daysUntil', () => {
     expect(daysUntil('2026-12-14T23:59:59.999Z', NOW)).toBe(3);
   });
 
-  it('is negative after the expiry date', () => {
+  it('counts whole days since expiry, at least 1, so an expired item never says "Today"', () => {
+    expect(daysUntil('2026-12-12T06:00:00.000Z', NOW)).toBe(-1);
     expect(daysUntil('2026-12-09T23:59:59.999Z', NOW)).toBe(-2);
+    expect(daysUntil('2026-12-09T09:00:00.000Z', NOW)).toBe(-3);
   });
 });
 

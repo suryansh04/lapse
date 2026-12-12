@@ -116,7 +116,7 @@ function PasswordForm() {
       <Field
         id="newPassword"
         label="New password"
-        hint="8 to 72 characters."
+        hint="At least 8 characters."
         error={fieldErrors.newPassword}
       >
         {(props) => (

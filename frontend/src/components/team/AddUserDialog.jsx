@@ -41,7 +41,7 @@ function AddUserForm({ onDone }) {
       <Field
         id="userPassword"
         label="First password"
-        hint="8 to 72 characters. Share it privately; they can change it in Settings."
+        hint="At least 8 characters. Share it privately; they can change it in Settings."
         error={fieldErrors.password}
       >
         {(props) => (
