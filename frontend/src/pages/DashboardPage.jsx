@@ -11,7 +11,7 @@ import { StatusMessage } from '@/components/StatusMessage';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toDateInputValue } from '@/lib/format';
-import { DAY_MS, ITEM_STATUS_CONFIG, RUNWAY_DAYS } from '@/lib/itemStatus';
+import { DAY_MS, ITEM_STATUS_CONFIG, RUNWAY_DAYS, RUNWAY_PAST_DAYS } from '@/lib/itemStatus';
 
 function buildMetricCards(summary) {
   const { statusCounts, totalCount, unownedCount } = summary;
@@ -99,9 +99,13 @@ function OverviewSection({ summaryQuery }) {
 
 function RunwaySection() {
   // Fixed for the life of the page, so the query key does not change on every render.
-  const [expiresBefore] = useState(() => toDateInputValue(Date.now() + RUNWAY_DAYS * DAY_MS));
-  const { data, isPending } = useItems({ expiresBefore, sort: 'expiresAt', limit: 100 });
+  const [dateRange] = useState(() => ({
+    expiresAfter: toDateInputValue(Date.now() - RUNWAY_PAST_DAYS * DAY_MS),
+    expiresBefore: toDateInputValue(Date.now() + RUNWAY_DAYS * DAY_MS),
+  }));
+  const { data, isPending } = useItems({ ...dateRange, sort: 'expiresAt', limit: 100 });
   const items = data?.data ?? [];
+  const total = data?.meta.total ?? 0;
 
   return (
     <section className="flex flex-col gap-4">
@@ -117,7 +121,8 @@ function RunwaySection() {
               <span className="relative size-full rounded-full bg-primary" />
             </span>
             <span className="text-sm font-medium text-primary">
-              {items.length} items on the runway
+              {total > items.length ? `${items.length} of ${total}` : total} item
+              {total === 1 ? '' : 's'} on the runway
             </span>
           </div>
           <div className="hidden h-12 items-center gap-2 rounded-xl border bg-card px-3 text-sm text-muted-foreground sm:flex">

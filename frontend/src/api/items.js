@@ -75,7 +75,12 @@ export function useArchiveItem(itemId) {
 }
 
 export function useRestoreItem(itemId) {
-  return useItemMutation(
-    async () => (await httpClient.patch(`/items/${itemId}`, { archived: false })).data.data,
-  );
+  return useItemMutation(async ({ etag }) => {
+    const response = await httpClient.patch(
+      `/items/${itemId}`,
+      { archived: false },
+      { headers: etag ? { 'If-Match': etag } : {} },
+    );
+    return response.data.data;
+  });
 }

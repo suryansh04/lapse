@@ -1,5 +1,11 @@
 import { Link } from 'react-router';
-import { daysUntil, formatDaysLeft, ITEM_STATUS_CONFIG, RUNWAY_DAYS } from '@/lib/itemStatus';
+import {
+  daysUntil,
+  formatDaysLeft,
+  ITEM_STATUS_CONFIG,
+  RUNWAY_DAYS,
+  RUNWAY_PAST_DAYS,
+} from '@/lib/itemStatus';
 import { cn } from '@/lib/utils';
 
 const PAST_GUTTER = 6; // percent of the width kept for expired items, left of "today"
@@ -20,7 +26,7 @@ const TICKS = [
 
 // A 90-day timeline: every item is a dot at its days left. A hollow dot means the item has no owner.
 export function ExpiryRunway({ items }) {
-  const summary = `${items.length} items expire in the next ${RUNWAY_DAYS} days or have expired.`;
+  const summary = `${items.length} items expire in the next ${RUNWAY_DAYS} days or expired in the last ${RUNWAY_PAST_DAYS} days.`;
 
   return (
     <div className="relative h-72 min-w-220" role="img" aria-label={summary}>
