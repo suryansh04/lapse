@@ -1,3 +1,7 @@
 import { z } from 'zod';
 
-export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Must be a valid id');
+// Lowercased, so an id compares equal to the stored one as a plain string.
+export const objectIdSchema = z
+  .string()
+  .toLowerCase()
+  .regex(/^[a-f\d]{24}$/, 'Must be a valid id');

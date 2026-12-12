@@ -14,13 +14,23 @@ for (const [network, prefix] of [
   ['127.0.0.0', 8],
   ['169.254.0.0', 16],
   ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
   ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
 ]) {
   privateNetworks.addSubnet(network, prefix, 'ipv4');
 }
+privateNetworks.addAddress('::', 'ipv6');
 privateNetworks.addAddress('::1', 'ipv6');
+// 6to4 and NAT64 addresses carry an IPv4 address inside, which can be a private one.
+privateNetworks.addSubnet('2002::', 16, 'ipv6');
+privateNetworks.addSubnet('64:ff9b::', 96, 'ipv6');
+privateNetworks.addSubnet('64:ff9b:1::', 48, 'ipv6');
 privateNetworks.addSubnet('fc00::', 7, 'ipv6');
 privateNetworks.addSubnet('fe80::', 10, 'ipv6');
+privateNetworks.addSubnet('ff00::', 8, 'ipv6');
 
 export function isPrivateAddress(address, family) {
   return privateNetworks.check(address, family === 6 ? 'ipv6' : 'ipv4');
