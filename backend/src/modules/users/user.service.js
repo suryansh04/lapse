@@ -5,7 +5,8 @@ import { logActivities } from '../activities/activity.service.js';
 import { Item } from '../items/item.model.js';
 import { User } from './user.model.js';
 
-const BCRYPT_ROUNDS = 12;
+// 10 is the OWASP minimum; 12 took ~2.5 s per login on Render's free CPU.
+export const BCRYPT_ROUNDS = 10;
 
 export function hashPassword(password) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);

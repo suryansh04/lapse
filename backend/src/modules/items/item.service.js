@@ -132,8 +132,11 @@ export async function createItem(fields, actor) {
   const item = await withDuplicateCheck(() =>
     Item.create({ ...fields, identifier, createdBy: actor.id }),
   );
-  await logActivity({ itemId: item._id, actorId: actor.id, action: 'created' });
-  return item.populate('owner', OWNER_FIELDS);
+  const [populated] = await Promise.all([
+    item.populate('owner', OWNER_FIELDS),
+    logActivity({ itemId: item._id, actorId: actor.id, action: 'created' }),
+  ]);
+  return populated;
 }
 
 const sameValue = (a, b) => {

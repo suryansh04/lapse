@@ -1,6 +1,8 @@
 import { api, createTestUser, useTestDatabase } from './setup.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import bcrypt from 'bcryptjs';
+import { User } from '../src/modules/users/user.model.js';
 
 useTestDatabase();
 
@@ -15,6 +17,18 @@ describe('POST /api/v1/sessions', () => {
     assert.equal(res.body.data.user.email, user.email);
     assert.equal(res.body.data.user.passwordHash, undefined);
     assert.equal(res.body.data.user._id, undefined);
+  });
+
+  it('upgrades an old, slower password hash at login', async () => {
+    const { user, password } = await createTestUser();
+    await User.updateOne({ _id: user.id }, { passwordHash: await bcrypt.hash(password, 12) });
+
+    const res = await api.post('/api/v1/sessions').send({ email: user.email, password });
+
+    assert.equal(res.status, 200);
+    const { passwordHash } = await User.findById(user.id).select('+passwordHash');
+    assert.equal(bcrypt.getRounds(passwordHash), 10);
+    assert.ok(await bcrypt.compare(password, passwordHash));
   });
 
   it('accepts the email in any letter case', async () => {
