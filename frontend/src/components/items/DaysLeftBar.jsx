@@ -16,7 +16,8 @@ export function DaysLeftBar({ expiresAt, status, className }) {
   const fill = Math.min(Math.max(days, 0), SCALE_DAYS) / SCALE_DAYS;
 
   return (
-    <div className={cn('flex items-center gap-3', className)}>
+    // Wraps the text under the bar in narrow places, such as the item page on a phone.
+    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
       <div
         className={cn(
           'relative h-1.5 w-24 shrink-0 rounded-full bg-secondary',

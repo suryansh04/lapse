@@ -19,7 +19,7 @@ const alertDaysSchema = z
   .transform((days) => [...days].sort((a, b) => b - a));
 
 const itemFields = {
-  name: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1, 'Required').max(120, 'Must be at most 120 characters'),
   type: z.enum(ITEM_TYPES),
   identifier: z.string().trim().min(1).max(253).nullable(),
   provider: z.string().trim().min(1).max(80).nullable(),

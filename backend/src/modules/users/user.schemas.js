@@ -3,7 +3,11 @@ import { objectIdSchema } from '../../utils/objectIdSchema.js';
 import { pageQueryFields } from '../../utils/pagination.js';
 import { USER_ROLES } from './user.model.js';
 
-const nameSchema = z.string().trim().min(2).max(80);
+const nameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Must be at least 2 characters')
+  .max(80, 'Must be at most 80 characters');
 // Trim before the email check: z.email().trim() checks the untrimmed value.
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 // bcrypt ignores everything after 72 bytes, so limit bytes, not characters.

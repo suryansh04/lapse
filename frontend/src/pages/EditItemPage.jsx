@@ -12,9 +12,14 @@ import { useAuth } from '@/hooks/useAuth';
 const PRECONDITION_MESSAGE =
   'Someone changed this item after you opened it. Your edit is not saved. Load their changes, then make your edit again.';
 
+// Save is at the bottom of a long form, so bring the notice into view when it appears.
+// Defined outside the component so React calls it once, on mount.
+const scrollToNotice = (node) => node?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
 function ConflictNotice({ onReload }) {
   return (
     <div
+      ref={scrollToNotice}
       role="alert"
       className="flex flex-col gap-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between"
     >
