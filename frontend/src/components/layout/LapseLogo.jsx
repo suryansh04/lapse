@@ -5,10 +5,11 @@ export function LapseLogo({ className, ...props }) {
     <svg viewBox="0 0 24 24" fill="none" className={cn('size-6', className)} aria-hidden {...props}>
       <rect width="24" height="24" rx="7" fill="var(--primary)" />
       <path
-        d="M8 6h8M8 18h8M9 6c0 3 6 3.5 6 6s-6 3-6 6M15 6c0 3-6 3.5-6 6"
+        d="M6.5 5.5h11L12 11.2zM12 12.8l5.5 5.7h-11z"
+        fill="var(--primary-foreground)"
         stroke="var(--primary-foreground)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
       />
     </svg>
   );
