@@ -90,4 +90,31 @@ describe('POST /api/v1/sessions', () => {
     assert.ok(Number(blocked.headers['retry-after']) > 0);
     assert.equal(blocked.headers['ratelimit-remaining'], '0');
   });
+
+  it('does not count successful logins, so a shared demo account is not locked', async () => {
+    const { user, password } = await createTestUser({ email: 'shared@example.com' });
+
+    for (let i = 0; i < 6; i += 1) {
+      const res = await api.post('/api/v1/sessions').send({ email: user.email, password });
+      assert.equal(res.status, 200);
+    }
+  });
+
+  it('accepts an email with spaces around it', async () => {
+    const { user, password } = await createTestUser({ email: 'spaces@example.com' });
+
+    const res = await api.post('/api/v1/sessions').send({ email: `  ${user.email} `, password });
+
+    assert.equal(res.status, 200);
+  });
+
+  it('gives no extra attempts for the same email with spaces or capitals', async () => {
+    const attempt = (email) => api.post('/api/v1/sessions').send({ email, password: 'guess' });
+
+    for (let i = 0; i < 5; i += 1) {
+      assert.equal((await attempt('victim@example.com')).status, 401);
+    }
+
+    assert.equal((await attempt(' Victim@Example.com ')).status, 429);
+  });
 });

@@ -112,6 +112,19 @@ describe('GET /api/v1/users', () => {
     assert.equal(active.body.meta.total, 2);
   });
 
+  it('sorts users by name without regard to letter case', async () => {
+    await User.deleteMany({});
+    const { token } = await createTestUser({ name: 'Zed Upper' });
+    await createTestUser({ name: 'alice lower' });
+
+    const res = await api.get('/api/v1/users').set(authHeader(token));
+
+    assert.deepEqual(
+      res.body.data.map((user) => user.name),
+      ['alice lower', 'Zed Upper'],
+    );
+  });
+
   it('rejects unknown query parameters and a limit over 100', async () => {
     const { token } = await createTestUser();
 
@@ -141,6 +154,18 @@ describe('POST /api/v1/users', () => {
     assert.equal(res.body.data.email, 'asha@example.com');
     assert.equal(res.body.data.role, 'member');
     assert.equal(res.headers.location, `/api/v1/users/${res.body.data.id}`);
+  });
+
+  it('trims spaces around the email', async () => {
+    const { token } = await createTestUser({ role: 'admin' });
+
+    const res = await api
+      .post('/api/v1/users')
+      .set(authHeader(token))
+      .send({ ...newUserBody, email: '  Asha@Example.com ' });
+
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.email, 'asha@example.com');
   });
 
   it('returns 409 for an email that is taken', async () => {

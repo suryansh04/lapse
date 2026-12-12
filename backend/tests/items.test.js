@@ -148,6 +148,17 @@ describe('GET /api/v1/items', () => {
     assert.deepEqual(res.body.meta, { page: 2, limit: 3, total: 4, totalPages: 2 });
   });
 
+  it('sorts by name without regard to letter case, and numbers by value', async () => {
+    await Item.deleteMany({});
+    for (const name of ['Zoom', 'apple', 'Item 10', 'Item 2']) {
+      await createItem({ name, type: 'other' });
+    }
+
+    const res = await list('?sort=name');
+
+    assert.deepEqual(names(res), ['apple', 'Item 2', 'Item 10', 'Zoom']);
+  });
+
   it('returns 400 for an unknown parameter or value', async () => {
     assert.equal((await list('?color=red')).status, 400);
     assert.equal((await list('?status=soon')).status, 400);
