@@ -111,8 +111,37 @@ This log records the tasks where I used the Code0 VS Code extension during the b
 
 ---
 
+## Task 5: ItemTable and ItemFilters
+
+- **Area:** Component
+- **Agent:** Code-Zero
+- **Goal:** Write the 2 components that `ItemsPage` and `DashboardPage` already import, in the style of the Watermelon Astrix "Classification Queue" toolbar.
+- **Prompt:** I gave the exact props (`{ items, isLoading, emptyMessage }` and `{ filters, statusCounts, onChange }`), the API fields, the shadcn components and helpers to reuse, the toolbar classes, a 300 ms search delay, and the tests to write. No new packages.
+- **Code0 output:**
+  - `ItemTable.jsx`: shadcn table with fixed column widths, 5 skeleton rows while loading, and an empty state.
+  - `ItemFilters.jsx`: search with a 300 ms delay, a segmented status control with counts and `aria-pressed`, a status menu on small screens, and Type, Owner and Sort menus.
+  - The search box also shows text that comes from the topbar search (through the URL). It does this during render, not in an effect.
+  - 7 tests: table rows, the empty state and the skeleton rows; the status click, the counts, one `onChange` after 300 ms (fake timers) and an outside `q` change.
+  - It found that `prettier --check .` failed on `frontend/dist/`, because `dist/` was only in the root `.gitignore`.
+- **What I checked:**
+  - The props match both pages. `items` is always an array, so `items.length` is safe.
+  - I added `frontend/.prettierignore` (`dist/`, `coverage/`). CI runs the format check before the build, so CI did not have this problem.
+  - I ran the app with sample data and took screenshots of the items page at 360, 768 and 1280 px.
+- **Code0 mistakes (found in the screenshots):**
+  - At 768 px the open sidebar leaves about 430 px for the toolbar. The status control needs about 440 px, so "OK" was cut off. Code0 used viewport breakpoints (`md:`).
+  - At 360 px the 3 menus were in one row, so the labels were cut to "All typ…" and "Soone…".
+  - Code0 told me it had not checked the layout, and it named these 2 places as risks.
+- **What I changed:**
+  - The toolbar now uses container queries (`@xl/toolbar:`), so the layout depends on the toolbar width, not the screen width. A narrow toolbar shows the status menu.
+  - The 3 menus use 2 columns in a narrow toolbar, and Sort uses the full row.
+- **How I verified:** New screenshots at 360, 768 and 1280 px show no cut text. `npm test` passed 34 of 34. ESLint, Prettier and `npm run build` passed.
+- **Result:** The items list and the dashboard table work on all 3 screen sizes. The search does not send a request on every key.
+- **Commit:** [`4abbd22`](https://github.com/suryansh04/lapse/commit/4abbd22) feat: add item table and filters (the layout fix is part of this commit)
+
+---
+
 ## Lessons
 
 - **Where Code0 helped most:** Finding the root cause of the replay bug, and seeing the security risk behind a test that looked like a small shape problem.
-- **Where I had to correct it:** Missing size limits, formatting (Prettier) and the project rule for `async/await`.
+- **Where I had to correct it:** Missing size limits, formatting (Prettier), the project rule for `async/await`, and layout at real screen sizes (tests in jsdom do not show layout).
 - **My rule:** Code0 output is a strong first draft. I review it against the spec and the project rules, and I test it before I accept it.
