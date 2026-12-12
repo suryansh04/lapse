@@ -1,0 +1,21 @@
+name: Daily job
+
+on:
+  schedule:
+    - cron: '30 2 * * *' # 02:30 UTC, 08:00 in India
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      # The free Render instance sleeps, so allow time for it to wake up.
+      # Retries are safe: the API runs the job once per UTC day and replays the result.
+      - name: Run the expiry check and send alerts
+        env:
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 120 --retry 3 --retry-delay 30 --retry-all-errors \
+            -X POST https://lapse-api.onrender.com/api/v1/job-runs \
+            -H "X-Job-Secret: $JOB_SECRET"
