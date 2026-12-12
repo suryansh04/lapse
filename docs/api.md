@@ -3,6 +3,7 @@
 - **Base URL:** `/api/v1`. JSON only, camelCase fields, ISO 8601 dates in UTC.
 - **Auth:** `Authorization: Bearer <JWT>` on every route except `POST /sessions` and `POST /job-runs`. The job route needs `X-Job-Secret: <JOB_SECRET>`.
 - **Responses:** success is `{ data, meta }`; errors are `{ error: { code, message, details? } }` (`details` only on validation errors).
+- **Health check:** `GET /health` (outside `/api/v1`, no auth) returns `{ "data": { "status": "ok" } }` when the API is up.
 
 ## Endpoints
 
@@ -46,6 +47,7 @@ Actions are resources, not verbs: renewing is `POST /items/{itemId}/renewals`, l
 - **Identifiers:** for `ssl_certificate` and `domain` they must be domain names, stored in lowercase. One active item per `type` + `identifier`.
 - **Auto-check:** `autoCheck.enabled` is allowed only for an `ssl_certificate` with an identifier.
 - **Owners:** must be active users. Deactivating a user unassigns their items, and unowned items alert every admin; reactivating does not give the items back. A deactivated user gets 401, even with a valid token.
+- **Emails** are stored in lowercase. Login and new users ignore letter case and spaces around the email.
 - **Admins** cannot change their own role or active state.
 - **Passwords:** 8 characters minimum, 72 bytes maximum (bcrypt's limit). To change one, send `{ currentPassword, newPassword }` together.
 - **Archived items** must be restored before they can be changed (409 `ITEM_ARCHIVED`). Send `{ "archived": false }` on its own; it returns 409 `DUPLICATE_ITEM` if an active item with the same type and identifier exists.
@@ -85,7 +87,7 @@ Actions are resources, not verbs: renewing is `POST /items/{itemId}/renewals`, l
 | `expiresAfter`, `expiresBefore` | `2027-01-31` | Dates |
 | `includeArchived` | `true` | Default `false` |
 
-`/users` is sorted by name and takes `isActive=true|false`; notifications take `unread=true`. **Any unknown parameter returns 400**, on every route.
+`/users` is sorted by name (ignoring letter case) and takes `isActive=true|false`; notifications take `unread=true`. **Any unknown parameter returns 400**, on every route.
 
 ## Rate limits
 
