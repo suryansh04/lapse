@@ -58,6 +58,15 @@ describe('EditItemPage', () => {
     expect(screen.getByText(/Someone changed this item/)).toBeTruthy();
   });
 
+  it('scrolls the conflict message into view, since Save is at the bottom of a long form', async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+    await saveAConflictingEdit();
+
+    expect(scrollIntoView.mock.contexts.some((element) => element.role === 'alert')).toBe(true);
+    scrollIntoView.mockRestore();
+  });
+
   it('loads the other person’s version on request', async () => {
     await saveAConflictingEdit();
 

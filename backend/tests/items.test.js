@@ -66,6 +66,13 @@ describe('POST /api/v1/items', () => {
     assert.equal(onSsl.status, 201);
   });
 
+  it('rejects a name of only spaces with a plain message', async () => {
+    const res = await createItem({ name: '   ' });
+
+    assert.equal(res.status, 400);
+    assert.deepEqual(res.body.error.details, [{ field: 'body.name', message: 'Required' }]);
+  });
+
   it('rejects an owner who is not active, and unknown fields', async () => {
     const inactive = await createTestUser();
     inactive.user.isActive = false;

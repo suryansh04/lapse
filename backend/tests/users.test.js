@@ -54,6 +54,17 @@ describe('GET and PATCH /api/v1/users/me', () => {
     assert.equal(res.body.data.emailAlerts, false);
   });
 
+  it('rejects a name of only spaces with a plain message', async () => {
+    const { token } = await createTestUser();
+
+    const res = await api.patch('/api/v1/users/me').set(authHeader(token)).send({ name: '    ' });
+
+    assert.equal(res.status, 400);
+    assert.deepEqual(res.body.error.details, [
+      { field: 'body.name', message: 'Must be at least 2 characters' },
+    ]);
+  });
+
   it('changes the password only with the right current password', async () => {
     const { user, token, password } = await createTestUser();
 

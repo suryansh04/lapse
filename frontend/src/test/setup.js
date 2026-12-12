@@ -8,4 +8,7 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// jsdom does no layout, so it has no scrollIntoView either.
+Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+
 afterEach(cleanup);
