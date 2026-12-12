@@ -172,7 +172,3 @@ I used the Code0 VS Code extension for 5 tasks. For each one I gave a clear spec
 | 5 | `ItemTable` and `ItemFilters` | Code-Zero | Done. My screenshots found 2 layout bugs (360 and 768 px), which I fixed. |
 
 **Takeaway:** Code0 is strong at finding root causes and says clearly what it did not check. It still missed project rules and layout problems that tests can't see, so I treat its output as a first draft. Details: [docs/code0-log.md](docs/code0-log.md).
-
-## Credits
-
-The dashboard layout is based on the [Astrix dashboard](https://ui.watermelon.sh/dashboard/astrix-dashboard) by Watermelon UI (MIT licence), converted from TypeScript to JavaScript.
