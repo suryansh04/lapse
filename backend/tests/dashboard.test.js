@@ -2,10 +2,10 @@ import { api, authHeader, createTestUser, useTestDatabase } from './setup.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Item } from '../src/modules/items/item.model.js';
+import { DAY_MS } from '../src/modules/items/item.status.js';
 
 useTestDatabase();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const daysFromNow = (days) => new Date(Date.now() + days * DAY_MS);
 
 describe('GET /api/v1/dashboard', () => {

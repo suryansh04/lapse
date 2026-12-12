@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  DAY_MS,
   ITEM_STATUSES,
   buildStatusFilter,
   getItemStatus,
 } from '../src/modules/items/item.status.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date('2027-01-15T12:00:00.000Z');
 const at = (ms) => new Date(NOW.getTime() + ms);
 

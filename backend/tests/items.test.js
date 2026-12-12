@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { Activity } from '../src/modules/activities/activity.model.js';
 import { Item } from '../src/modules/items/item.model.js';
+import { DAY_MS } from '../src/modules/items/item.status.js';
 
 useTestDatabase();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const daysFromNow = (days) => new Date(Date.now() + days * DAY_MS).toISOString();
 
 let admin;

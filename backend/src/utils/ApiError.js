@@ -10,6 +10,10 @@ export class ApiError extends Error {
     return new ApiError(400, code, message, details);
   }
 
+  static invalidFields(details) {
+    return ApiError.badRequest('Request data is not valid', 'VALIDATION_ERROR', details);
+  }
+
   static unauthenticated(message = 'Authentication required') {
     return new ApiError(401, 'UNAUTHENTICATED', message);
   }
