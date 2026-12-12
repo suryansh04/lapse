@@ -3,11 +3,12 @@ import { dailyJobKey } from '../utils/dailyJobKey.js';
 
 const MINUTE_MS = 60_000;
 
-function createLimiter({ windowMs, limit, keyGenerator }) {
+function createLimiter({ windowMs, limit, keyGenerator, skipSuccessfulRequests = false }) {
   return rateLimit({
     windowMs,
     limit,
     keyGenerator,
+    skipSuccessfulRequests,
     standardHeaders: 'draft-6',
     legacyHeaders: false,
     handler(req, res) {
@@ -22,11 +23,17 @@ function createLimiter({ windowMs, limit, keyGenerator }) {
 
 const byUser = (req) => req.user.id;
 
-// IP + email, so one IP can't lock out every account.
+// Runs before validation, so normalize the email the same way the schema does:
+// otherwise " a@b.com" would get its own 5 tries.
+const loginEmail = (req) => String(req.body?.email).trim().toLowerCase();
+
+// IP + email, so one IP can't lock out every account. Only failures count,
+// so people who share an office IP and the demo account are not locked out.
 export const loginLimiter = createLimiter({
   windowMs: 15 * MINUTE_MS,
   limit: 5,
-  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${String(req.body?.email).toLowerCase()}`,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${loginEmail(req)}`,
+  skipSuccessfulRequests: true,
 });
 
 export const sslLookupLimiter = createLimiter({

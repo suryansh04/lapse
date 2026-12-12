@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { emailSchema } from '../users/user.schemas.js';
 
 export const createSessionSchema = z.strictObject({
-  email: z.email().trim().toLowerCase().max(254),
+  email: emailSchema,
   password: z.string().min(1).max(72),
 });

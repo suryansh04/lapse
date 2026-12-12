@@ -1,6 +1,7 @@
 import { ApiError } from '../../utils/ApiError.js';
 import { domainSchema } from '../../utils/domainSchema.js';
 import { escapeRegex } from '../../utils/escapeRegex.js';
+import { nameCollation } from '../../utils/nameCollation.js';
 import { buildPageMeta } from '../../utils/pagination.js';
 import { logActivity } from '../activities/activity.service.js';
 import { User } from '../users/user.model.js';
@@ -106,14 +107,15 @@ export async function listItems(query, currentUser) {
   const filter = buildListFilter(query, currentUser.id, now);
   const { page, limit } = query;
 
-  const [items, total] = await Promise.all([
-    Item.find(filter)
-      .sort(parseSort(query.sort))
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate('owner', OWNER_FIELDS),
-    Item.countDocuments(filter),
-  ]);
+  const itemsQuery = Item.find(filter)
+    .sort(parseSort(query.sort))
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .populate('owner', OWNER_FIELDS);
+  // Only for name: the date sorts keep using the indexes, which have no collation.
+  if (query.sort.endsWith('name')) itemsQuery.collation(nameCollation);
+
+  const [items, total] = await Promise.all([itemsQuery, Item.countDocuments(filter)]);
 
   return {
     items: items.map((item) => toItemResponse(item, now)),

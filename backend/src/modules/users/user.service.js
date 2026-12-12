@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { ApiError } from '../../utils/ApiError.js';
+import { nameCollation } from '../../utils/nameCollation.js';
 import { buildPageMeta } from '../../utils/pagination.js';
 import { logActivities } from '../activities/activity.service.js';
 import { Item } from '../items/item.model.js';
@@ -28,7 +29,8 @@ export async function listUsers({ page, limit, isActive }) {
   const filter = isActive === undefined ? {} : { isActive };
   const [users, total] = await Promise.all([
     User.find(filter)
-      .sort({ name: 1 })
+      .sort({ name: 1, _id: 1 })
+      .collation(nameCollation)
       .skip((page - 1) * limit)
       .limit(limit),
     User.countDocuments(filter),

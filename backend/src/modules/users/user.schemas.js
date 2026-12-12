@@ -4,7 +4,8 @@ import { pageQueryFields } from '../../utils/pagination.js';
 import { USER_ROLES } from './user.model.js';
 
 const nameSchema = z.string().trim().min(2).max(80);
-const emailSchema = z.email().trim().toLowerCase().max(254);
+// Trim before the email check: z.email().trim() checks the untrimmed value.
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 // bcrypt ignores everything after 72 bytes, so limit bytes, not characters.
 export const passwordSchema = z
   .string()

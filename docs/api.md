@@ -77,7 +77,7 @@ Actions are resources, not verbs: renewing is `POST /items/{itemId}/renewals`, l
 
 | Parameter | Example | Notes |
 |---|---|---|
-| `sort` | `-expiresAt` | `expiresAt` (default), `name`, `createdAt`; `-` means descending |
+| `sort` | `-expiresAt` | `expiresAt` (default), `name` (ignores letter case), `createdAt`; `-` means descending |
 | `status` | `critical,warning` | Comma means OR |
 | `type` | `ssl_certificate,domain` | Comma means OR |
 | `owner` | `me` | `me`, `unowned` or a user ID |
@@ -85,13 +85,13 @@ Actions are resources, not verbs: renewing is `POST /items/{itemId}/renewals`, l
 | `expiresAfter`, `expiresBefore` | `2027-01-31` | Dates |
 | `includeArchived` | `true` | Default `false` |
 
-`/users` takes `isActive=true|false`; notifications take `unread=true`. **Any unknown parameter returns 400**, on every route.
+`/users` is sorted by name and takes `isActive=true|false`; notifications take `unread=true`. **Any unknown parameter returns 400**, on every route.
 
 ## Rate limits
 
 | Route | Limit | Counted per |
 |---|---|---|
-| `POST /sessions` | 5 per 15 min | IP + email |
+| `POST /sessions` | 5 failed logins per 15 min | IP + email |
 | `GET /ssl-certificates/{domain}` | 10 per min | User |
 | Other writes | 60 per min | User |
 | Other reads | 300 per min | User |

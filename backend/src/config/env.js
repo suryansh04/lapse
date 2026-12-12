@@ -5,7 +5,11 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().min(1),
   JWT_SECRET: z.string().min(32),
-  JWT_EXPIRES_IN: z.string().default('1d'),
+  // A unit is required: jsonwebtoken reads a bare "3600" as 3.6 seconds.
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(/^[1-9]\d*[smhdw]$/, 'Use a number and a unit (s, m, h, d or w), for example 1d')
+    .default('1d'),
   JOB_SECRET: z.string().min(32),
   CLIENT_ORIGIN: z.url().transform((url) => url.replace(/\/+$/, '')),
   SMTP_HOST: z.string().optional(),
