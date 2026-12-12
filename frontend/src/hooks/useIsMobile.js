@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 // Same breakpoint as Tailwind's `md`, so JS and CSS agree on what "mobile" is.
-const MOBILE_QUERY = '(max-width: 767px)';
+export const MOBILE_QUERY = '(max-width: 767px)';
 
 function subscribe(onChange) {
   const mediaQuery = window.matchMedia(MOBILE_QUERY);

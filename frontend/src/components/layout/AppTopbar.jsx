@@ -4,12 +4,14 @@ import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { MOBILE_QUERY } from '@/hooks/useIsMobile';
 import { CmdIcon, SearchIcon } from './icons';
 import { NotificationsMenu } from './NotificationsMenu';
 
 const SEARCH_PLACEHOLDER = 'Search items, domains, providers...';
 
-function SearchField({ inputRef, className, onSearch, showShortcut }) {
+// `children` is an optional hint shown at the end of an empty field (the ⌘K key on desktop).
+function SearchField({ ref, className, onSearch, children }) {
   const [query, setQuery] = useState('');
 
   return (
@@ -26,19 +28,16 @@ function SearchField({ inputRef, className, onSearch, showShortcut }) {
           <SearchIcon className="size-3.5 text-input-addon-foreground" />
         </InputGroupAddon>
         <InputGroupInput
-          ref={inputRef}
+          ref={ref}
           className="h-full p-0 px-1.5!"
           aria-label="Search items"
           placeholder={SEARCH_PLACEHOLDER}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        {showShortcut && query === '' ? (
+        {children && query === '' ? (
           <InputGroupAddon align="inline-end" className="pr-0 text-input-addon-foreground">
-            <kbd className="flex items-center gap-1 rounded-md bg-background px-2 py-1.5 font-sans">
-              <CmdIcon className="size-2.5" />
-              <span className="text-sm leading-none font-medium">K</span>
-            </kbd>
+            {children}
           </InputGroupAddon>
         ) : null}
       </InputGroup>
@@ -67,7 +66,7 @@ export function AppTopbar() {
     function handleKeyDown(event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        if (window.matchMedia('(max-width: 767px)').matches) openMobileSearch();
+        if (window.matchMedia(MOBILE_QUERY).matches) openMobileSearch();
         else searchInputRef.current?.focus();
       }
       if (event.key === 'Escape') setIsMobileSearchOpen(false);
@@ -80,11 +79,7 @@ export function AppTopbar() {
     <header className="flex h-16 items-center justify-between gap-4 border-b px-4 md:px-6 md:pr-8">
       {isMobileSearchOpen ? (
         <div className="flex w-full items-center gap-2.5 md:hidden">
-          <SearchField
-            inputRef={mobileSearchInputRef}
-            className="flex flex-1"
-            onSearch={searchItems}
-          />
+          <SearchField ref={mobileSearchInputRef} className="flex flex-1" onSearch={searchItems} />
           <Button
             variant="outline"
             size="icon-lg"
@@ -100,11 +95,15 @@ export function AppTopbar() {
           <div className="flex flex-1 items-center gap-2 md:max-w-105">
             <SidebarTrigger className="size-10 md:hidden [&_svg]:size-5!" />
             <SearchField
-              inputRef={searchInputRef}
+              ref={searchInputRef}
               className="hidden flex-1 md:flex"
               onSearch={searchItems}
-              showShortcut
-            />
+            >
+              <kbd className="flex items-center gap-1 rounded-md bg-background px-2 py-1.5 font-sans">
+                <CmdIcon className="size-2.5" />
+                <span className="text-sm leading-none font-medium">K</span>
+              </kbd>
+            </SearchField>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 md:gap-4">
