@@ -98,6 +98,7 @@ cd backend
 npm install
 cp .env.example .env        # fill in the values below
 npm run seed:admin          # makes the first admin from ADMIN_* values
+npm run seed:demo           # optional: sample items for a demo
 npm run dev                 # http://localhost:4000
 ```
 

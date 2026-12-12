@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed:admin": "node --env-file=.env scripts/seedAdmin.js"
+    "seed:admin": "node --env-file=.env scripts/seedAdmin.js",
+    "seed:demo": "node --env-file=.env scripts/seedDemo.js"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
