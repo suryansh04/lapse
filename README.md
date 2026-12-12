@@ -13,13 +13,15 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-13aa52?style=flat-square&logo=mongodb&logoColor=white)
 ![Node.js 22+](https://img.shields.io/badge/Node.js-22+-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white)
 
-**[Features](#features)** · **[How it works](#how-it-works)** · **[Run locally](#run-locally)** · **[Code0](#built-with-code0)**
+**[Live demo](https://lapse-flame.vercel.app)** · **[Features](#features)** · **[How it works](#how-it-works)** · **[Run locally](#run-locally)** · **[Code0](#built-with-code0)**
 
 </div>
 
 <br>
 
 Lapse is a team tracker for things that expire: SSL certificates, domains, API keys, licences and cloud credits. Each item has an owner. Lapse shows what expires next and emails the owner before it does. It stores only names and dates, never the secret values.
+
+**Try it:** [lapse-flame.vercel.app](https://lapse-flame.vercel.app). Click **Log in as demo user**, or use `demo@lapse.dev` / `lapse-demo-7xr3fl`. The API runs on a free plan that sleeps when idle, so the first request can take up to a minute.
 
 <p align="center">
   <img src=".github/assets/dashboard.webp" alt="The dashboard: counts by status and a 90-day runway of what expires next" width="100%">
@@ -72,7 +74,7 @@ Also: admins add and deactivate team members, dark mode, and a layout that works
 
 1. **App.** The React app calls the API at `/api/v1` with a login token (JWT). TanStack Query caches the data and refreshes it after each change.
 2. **API.** Each request goes through one path: route → controller → service → model. Zod checks every input and rejects unknown fields. One error handler sends every error in the same format.
-3. **Daily job.** A scheduler calls `POST /api/v1/job-runs` once a day with a secret key. The job reads SSL certificates, finds items that reached an alert day, and sends the emails. It runs only once per day, even if it is called twice.
+3. **Daily job.** A [GitHub Actions schedule](.github/workflows/daily-job.yml) calls `POST /api/v1/job-runs` once a day with a secret key. The job reads SSL certificates, finds items that reached an alert day, and sends the emails. It runs only once per day, even if it is called twice.
 4. **Safe changes.** Create requests accept an `Idempotency-Key`, so a retry does not make a second copy. Updates send `If-Match` with the item's `ETag`, so two people cannot overwrite each other's change. Rate limits protect the login and the API.
 
 The full API design is in [docs/api.md](docs/api.md). The diagram source is [architecture.excalidraw](.github/assets/architecture.excalidraw) (open it at [excalidraw.com](https://excalidraw.com)).
@@ -129,7 +131,7 @@ curl -X POST http://localhost:4000/api/v1/job-runs -H "X-Job-Secret: <your JOB_S
 
 **Tests.** Run `npm test`, `npm run lint` and `npm run format:check` in `backend/` and in `frontend/`. CI runs the same checks on every push.
 
-**Deploy.** Connect the repository to Render with `backend` as the root folder (start command `npm start`), and to Vercel with `frontend` as the root folder. Then point any daily scheduler (for example cron-job.org) at `POST /api/v1/job-runs`.
+**Deploy.** Connect the repository to Render with `backend` as the root folder (start command `npm start`), and to Vercel with `frontend` as the root folder. Then add the `JOB_SECRET` repository secret on GitHub, so the [daily job workflow](.github/workflows/daily-job.yml) can call `POST /api/v1/job-runs`.
 
 ## Project structure
 
