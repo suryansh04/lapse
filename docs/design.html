@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lapse technical design</title>
+<meta name="claude:search" content="A technical design document for Lapse, a MERN app that tracks expiry dates of SSL certificates, domains, API keys and licences. It shows the problem, solution, features, architecture, API, database schema, frontend pages and file structure. Styled like a medicine box label with an expiry timeline and hand-drawn system diagrams.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical design document for reviewers, short and exact
+   IDEA a medicine box label: every item has an EXP date, and the page reads like the box
+   PICTURE the life of one item drawn as a strip from "added" to "expired", with alerts and renew
+   COLOUR white ground, black ink, emerald block, pale pink block, magenta for critical
+   TYPE Schibsted Grotesk 800 + Schibsted Grotesk
+   LAYOUT label box across the top, timeline full width under it, then sections with a diagram each */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#111,#e6f2ec);--mute:light-dark(#4a5a53,#9fb5ab);--panel:light-dark(#f3f8f5,#0b2219);--line:light-dark(#cfdad4,#1f3d31);--em:#00a86b;--pink:#ffd6e0;--crit:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,h2,h3{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6vw,64px);font-weight:800}
+h2{font-size:clamp(26px,3vw,34px);font-weight:800;margin-bottom:14px}
+h3{font-size:18px;font-weight:600;margin:22px 0 8px}
+p{max-width:70ch;margin:0 0 12px}
+section{padding:40px 0;border-top:2px solid var(--ink)}
+.label{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);border:2px solid var(--ink);margin-top:24px}
+.label .main{padding:24px}
+.label .lead{font-size:19px;margin-top:12px;max-width:52ch}
+.facts{background:var(--em);color:#04140d;padding:24px;display:grid;gap:10px;align-content:start}
+.facts div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #04140d44;padding-bottom:6px}
+.facts b{white-space:nowrap}
+.exp{background:var(--pink);color:#111;border:2px solid var(--ink);border-top:0;padding:14px 18px 6px}
+.exp h3{margin:0 0 4px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:14px 0;position:sticky;top:0;background:var(--bg);z-index:2}
+nav a{flex:none;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);padding:6px 12px;font-size:14px}
+nav a:hover,nav a:focus-visible{background:var(--ink);color:var(--bg);outline:none}
+.scroll{overflow-x:auto}
+figure{margin:12px 0 4px}
+figure svg{display:block;width:100%;height:auto;min-width:760px}
+figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+.bx{fill:var(--panel);stroke:currentColor;stroke-width:1.5}
+.bx2{fill:var(--bg);stroke:currentColor;stroke-width:1.5}
+.t{font-size:13px;fill:currentColor}
+.th{font-weight:700;font-size:14px}
+.sub{fill:var(--mute)}
+.ln{stroke:currentColor;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.bx+text,.nost{stroke:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px}
+.card{border:1.5px solid var(--ink);padding:14px 16px;background:var(--panel)}
+.card b{display:block;margin-bottom:4px}
+.card.em{background:var(--em);color:#04140d}
+.card.pk{background:var(--pink);color:#111}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:22px;counter-reset:s}
+.step{position:relative;border:1.5px solid var(--ink);padding:12px 14px;background:var(--panel);font-size:15px}
+.step::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;background:var(--ink);color:var(--bg);font-weight:800;margin-bottom:6px}
+.step b{display:block}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 8px}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:7px 8px;font-weight:600}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.m{font-weight:700;white-space:nowrap}
+.pill{display:inline-block;padding:1px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.ok{background:var(--em);color:#04140d}.wn{background:var(--pink);color:#111}.cr{background:var(--crit);color:#fff}.ex{background:var(--ink);color:var(--bg)}
+pre{background:var(--panel);border:1.5px solid var(--ink);padding:16px;font:14px/1.45 ui-monospace,Consolas,monospace;overflow-x:auto;margin:8px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin:3px 0}
+footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:2px solid var(--ink)}
+@media(max-width:760px){.label,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="label">
+    <div class="main">
+      <h1>Lapse</h1>
+      <p class="lead">Lapse is a team tracker for things that expire. It shows each expiry date and its owner, and it sends an alert before the item expires.</p>
+    </div>
+    <div class="facts">
+      <div><span>Stack</span><b>MongoDB · Express · React · Node</b></div>
+      <div><span>Language</span><b>JavaScript</b></div>
+      <div><span>Deploy</span><b>Atlas · Render · Vercel</b></div>
+      <div><span>API</span><b>REST /api/v1</b></div>
+      <div><span>Scope</span><b>One team</b></div>
+    </div>
+  </div>
+  <div class="exp">
+    <h3>The life of one item</h3>
+    <div class="scroll"><figure>
+      <svg viewBox="0 0 960 206" role="img" aria-label="An item is OK for more than 30 days, then warning, then critical in the last 7 days, then expired. Alerts fire at 30, 7 and 1 day. A renewal sets a new date and the item is OK again.">
+        <defs><marker id="a1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L8,4L0,8z" fill="#111"/></marker></defs>
+        <g style="color:#111">
+          <rect x="40" y="70" width="480" height="44" fill="#00a86b"/>
+          <rect x="520" y="70" width="240" height="44" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          <rect x="760" y="70" width="120" height="44" fill="#e0115f"/>
+          <rect x="880" y="70" width="70" height="44" fill="#111"/>
+          <text class="th nost" x="280" y="97" text-anchor="middle" fill="#04140d">OK: more than 30 days</text>
+          <text class="th nost" x="640" y="97" text-anchor="middle" fill="#111">Warning: 8 to 30 days</text>
+          <text class="th nost" x="820" y="97" text-anchor="middle" fill="#fff">Critical: 0–7</text>
+          <text class="th nost" x="915" y="97" text-anchor="middle" fill="#fff">Expired</text>
+          <g stroke="#111" stroke-width="1.5"><line x1="520" y1="42" x2="520" y2="70"/><line x1="760" y1="42" x2="760" y2="70"/><line x1="863" y1="42" x2="863" y2="70"/><line x1="880" y1="114" x2="880" y2="126"/><line x1="40" y1="114" x2="40" y2="126"/></g>
+          <g fill="#111"><circle cx="520" cy="40" r="4"/><circle cx="760" cy="40" r="4"/><circle cx="863" cy="40" r="4"/></g>
+          <g class="nost" font-size="13" fill="#111" text-anchor="middle"><text x="520" y="28">30-day alert</text><text x="760" y="28">7-day alert</text><text x="863" y="28">1-day alert</text><text x="40" y="142" text-anchor="start">Added</text><text x="880" y="142">Expiry date</text></g>
+          <path d="M818,118 C800,192 320,192 302,122" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#a1)"/>
+          <text class="nost" x="560" y="200" text-anchor="middle" font-size="13" fill="#111">Renew: new date, the item is OK again</text>
+        </g>
+      </svg>
+    </figure></div>
+  </div>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#problem">Problem</a><a href="#solution">Solution</a><a href="#features">Features</a><a href="#architecture">Architecture</a><a href="#api">API</a><a href="#schema">Schema</a><a href="#frontend">Frontend</a><a href="#files">Files</a><a href="#limits">Limits</a>
+</nav>
+
+<section id="problem">
+  <h2>Problem: teams lose track of expiry dates</h2>
+  <div class="cards">
+    <div class="card"><b>Many things expire</b>SSL certificates, domains, API keys, licences and cloud credits.</div>
+    <div class="card"><b>Expiry breaks the service</b>Users see security warnings. Apps cannot connect. The team spends hours to find the cause.</div>
+    <div class="card pk"><b>The root cause is tracking</b>Dates are in spreadsheets, calendars or one person's memory. Nobody clearly owns each item. When that person leaves, the knowledge leaves too.</div>
+  </div>
+</section>
+
+<section id="solution">
+  <h2>Solution: one place, one owner, early alerts</h2>
+  <div class="cards">
+    <div class="card em"><b>See</b>One dashboard shows all items, sorted by expiry date and grouped by status.</div>
+    <div class="card em"><b>Own</b>Each item has one owner. Items with no owner are flagged, and all admins get their alerts.</div>
+    <div class="card em"><b>Act</b>Alerts in the app and by email at 30, 7 and 1 day. Renewal is one step and is recorded in the history.</div>
+  </div>
+  <p style="margin-top:14px">Lapse stores only metadata (name, type, date, owner). It never stores a secret value.</p>
+</section>
+
+<section id="features">
+  <h2>Features</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Feature</th><th>What it does</th><th>Who</th></tr></thead>
+    <tbody>
+      <tr><td>Item tracking</td><td>Add, edit, archive and restore items of 6 types</td><td>All / admin</td></tr>
+      <tr><td>Status</td><td>The server calculates the status from the date: <span class="pill ex">expired</span> <span class="pill cr">critical</span> <span class="pill wn">warning</span> <span class="pill ok">ok</span></td><td>All</td></tr>
+      <tr><td>Dashboard</td><td>Counts for each status, the unowned count and the next 5 items to expire</td><td>All</td></tr>
+      <tr><td>Search and filters</td><td>By status, type and owner, with text search, sort and pages. Kept in the URL.</td><td>All</td></tr>
+      <tr><td>Renewal</td><td>Set a new date, add a note, and record it in the history</td><td>All</td></tr>
+      <tr><td>Activity history</td><td>Each change to an item: who, what, from and to</td><td>All</td></tr>
+      <tr><td>SSL lookup</td><td>Reads the live certificate date of a domain. Fills in the form.</td><td>All</td></tr>
+      <tr><td>SSL auto-check</td><td>The daily job updates the date when a certificate renews by itself</td><td>System</td></tr>
+      <tr><td>Alerts</td><td>Bell in the app, and email. One alert for each threshold. No copies.</td><td>All</td></tr>
+      <tr><td>User management</td><td>Add, deactivate and reactivate users. The items of a deactivated user become unowned.</td><td>Admin</td></tr>
+      <tr><td>Settings</td><td>Profile, email alerts on or off, change password</td><td>All</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="architecture">
+  <h2>Architecture: one API, one database, one daily job</h2>
+  <div class="scroll"><figure>
+    <svg viewBox="0 0 960 380" role="img" aria-label="The React client calls the Express API with HTTPS and a JWT. The API uses MongoDB Atlas. A scheduler calls the API once each day. The API sends email and reads SSL certificates from domains.">
+      <defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L8,4L0,8z" fill="currentColor"/></marker></defs>
+      <rect class="bx" x="20" y="150" width="180" height="76" rx="6"/>
+      <text class="t th nost" x="110" y="182" text-anchor="middle">React client</text>
+      <text class="t sub nost" x="110" y="204" text-anchor="middle">Vite · Tailwind · Vercel</text>
+      <rect class="bx" x="340" y="130" width="280" height="116" rx="6" style="fill:var(--em)"/>
+      <text class="t th nost" x="480" y="168" text-anchor="middle" style="fill:#04140d">Express API</text>
+      <text class="t nost" x="480" y="190" text-anchor="middle" style="fill:#04140d">Render · /api/v1</text>
+      <text class="t nost" x="480" y="212" text-anchor="middle" style="fill:#04140d">routes → services → models</text>
+      <rect class="bx" x="770" y="150" width="170" height="76" rx="6"/>
+      <text class="t th nost" x="855" y="182" text-anchor="middle">MongoDB Atlas</text>
+      <text class="t sub nost" x="855" y="204" text-anchor="middle">5 collections</text>
+      <rect class="bx" x="380" y="16" width="200" height="52" rx="6"/>
+      <text class="t th nost" x="480" y="40" text-anchor="middle">cron-job.org</text>
+      <text class="t sub nost" x="480" y="58" text-anchor="middle">once each day</text>
+      <rect class="bx" x="250" y="310" width="180" height="56" rx="6"/>
+      <text class="t th nost" x="340" y="334" text-anchor="middle">SMTP (Brevo)</text>
+      <text class="t sub nost" x="340" y="354" text-anchor="middle">Nodemailer</text>
+      <rect class="bx" x="530" y="310" width="180" height="56" rx="6"/>
+      <text class="t th nost" x="620" y="334" text-anchor="middle">Any domain :443</text>
+      <text class="t sub nost" x="620" y="354" text-anchor="middle">live SSL certificate</text>
+      <line class="ln" x1="200" y1="188" x2="334" y2="188" marker-end="url(#a2)"/>
+      <text class="t" x="268" y="178" text-anchor="middle">HTTPS + JWT</text>
+      <line class="ln" x1="620" y1="188" x2="764" y2="188" marker-end="url(#a2)"/>
+      <text class="t" x="693" y="178" text-anchor="middle">Mongoose</text>
+      <line class="ln" x1="480" y1="68" x2="480" y2="124" marker-end="url(#a2)"/>
+      <text class="t" x="490" y="101">POST /job-runs + secret key</text>
+      <line class="ln" x1="400" y1="246" x2="362" y2="304" marker-end="url(#a2)"/>
+      <text class="t" x="366" y="280" text-anchor="end">send alerts</text>
+      <line class="ln" x1="560" y1="246" x2="598" y2="304" marker-end="url(#a2)"/>
+      <text class="t" x="594" y="280">read expiry date</text>
+    </svg>
+    <figcaption>Render's free tier stops when idle, so an outside scheduler starts the daily job.</figcaption>
+  </figure></div>
+
+  <h3>Each request goes through the same steps</h3>
+  <div class="scroll"><figure>
+    <svg viewBox="0 0 960 212" role="img" aria-label="A request passes rate limit, authenticate, validate, idempotency, controller, service and model. Any error goes to one error handler that sends the standard error format.">
+      <defs><marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L8,4L0,8z" fill="currentColor"/></marker></defs>
+      <rect class="bx" x="13" y="30" width="112" height="52" rx="6"/><text class="t th nost" x="69" y="53" text-anchor="middle">Rate limit</text><text class="t sub nost" x="69" y="71" text-anchor="middle">429</text>
+      <rect class="bx" x="150" y="30" width="112" height="52" rx="6"/><text class="t th nost" x="206" y="53" text-anchor="middle">Authenticate</text><text class="t sub nost" x="206" y="71" text-anchor="middle">401</text>
+      <rect class="bx" x="287" y="30" width="112" height="52" rx="6"/><text class="t th nost" x="343" y="53" text-anchor="middle">Validate</text><text class="t sub nost" x="343" y="71" text-anchor="middle">Zod · 400</text>
+      <rect class="bx" x="424" y="30" width="112" height="52" rx="6"/><text class="t th nost" x="480" y="53" text-anchor="middle">Idempotency</text><text class="t sub nost" x="480" y="71" text-anchor="middle">replay · 409</text>
+      <rect class="bx" x="561" y="30" width="112" height="52" rx="6"/><text class="t th nost" x="617" y="53" text-anchor="middle">Controller</text><text class="t sub nost" x="617" y="71" text-anchor="middle">req → res</text>
+      <rect class="bx" x="698" y="30" width="112" height="52" rx="6"/><text class="t th nost" x="754" y="53" text-anchor="middle">Service</text><text class="t sub nost" x="754" y="71" text-anchor="middle">business logic</text>
+      <rect class="bx" x="835" y="30" width="112" height="52" rx="6" style="fill:var(--em)"/><text class="t th nost" x="891" y="53" text-anchor="middle" style="fill:#04140d">Model</text><text class="t nost" x="891" y="71" text-anchor="middle" style="fill:#04140d">MongoDB</text>
+      <g class="ln"><line x1="125" y1="56" x2="144" y2="56" marker-end="url(#a3)"/><line x1="262" y1="56" x2="281" y2="56" marker-end="url(#a3)"/><line x1="399" y1="56" x2="418" y2="56" marker-end="url(#a3)"/><line x1="536" y1="56" x2="555" y2="56" marker-end="url(#a3)"/><line x1="673" y1="56" x2="692" y2="56" marker-end="url(#a3)"/><line x1="810" y1="56" x2="829" y2="56" marker-end="url(#a3)"/></g>
+      <g class="ln dash"><line x1="69" y1="82" x2="69" y2="118"/><line x1="206" y1="82" x2="206" y2="118"/><line x1="343" y1="82" x2="343" y2="118"/><line x1="480" y1="82" x2="480" y2="118"/><line x1="617" y1="82" x2="617" y2="118"/><line x1="754" y1="82" x2="754" y2="118"/><line x1="891" y1="82" x2="891" y2="118"/><line x1="69" y1="118" x2="891" y2="118"/><line x1="480" y1="118" x2="480" y2="146" marker-end="url(#a3)"/></g>
+      <text class="t" x="490" y="138">any error</text>
+      <rect class="bx" x="360" y="150" width="240" height="52" rx="6" style="fill:var(--pink);stroke:currentColor"/>
+      <text class="t th nost" x="480" y="172" text-anchor="middle" style="fill:#111">Error handler</text>
+      <text class="t nost" x="480" y="191" text-anchor="middle" style="fill:#111">{ error: { code, message } }</text>
+    </svg>
+  </figure></div>
+
+  <h3>The daily job</h3>
+  <div class="steps">
+    <div class="step"><b>Start</b>Scheduler calls <code>POST /job-runs</code>. The date is the idempotency key, so it runs once each day.</div>
+    <div class="step"><b>SSL check</b>Read live certificates. Update dates that changed. Log <code>auto_detected</code>.</div>
+    <div class="step"><b>Find</b>Find items that passed one of their <code>alertDays</code>, or that expired.</div>
+    <div class="step"><b>Alert</b>Create notifications. A unique index stops copies.</div>
+    <div class="step"><b>Email</b>Send emails where <code>emailedAt</code> is empty. A failed email gets another attempt the next day.</div>
+  </div>
+</section>
+
+<section id="api">
+  <h2>API: REST, versioned, safe to retry</h2>
+  <p>Base URL <code>/api/v1</code>. Plural nouns, no verbs. One level of nesting. Full rules: <code>docs/api.md</code>.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Method</th><th>Route</th><th>Function</th><th>Access</th></tr></thead>
+    <tbody id="routes"></tbody>
+  </table></div>
+
+  <div class="two">
+    <div>
+      <h3>Rules</h3>
+      <table class="stack">
+        <thead><tr><th>Rule</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>Versioning</td><td><code>/api/v1</code> on all routes</td></tr>
+          <tr><td>Idempotency</td><td>GET, PATCH, DELETE are idempotent. POST takes an <code>Idempotency-Key</code>.</td></tr>
+          <tr><td>Lost updates</td><td><code>ETag</code> + <code>If-Match</code>, else 412</td></tr>
+          <tr><td>Pagination</td><td>Page + limit for items and users. Cursor for activities and notifications. Max 100.</td></tr>
+          <tr><td>Sort and filter</td><td><code>?status=critical,warning&amp;owner=me&amp;sort=-expiresAt</code></td></tr>
+          <tr><td>Responses</td><td><code>{ data, meta }</code> or <code>{ error }</code>. 201 + <code>Location</code>. 204 on delete.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Rate limits</h3>
+      <table>
+        <thead><tr><th>Route</th><th>Limit</th></tr></thead>
+        <tbody>
+          <tr><td><code>POST /sessions</code></td><td class="m">5 / 15 min</td></tr>
+          <tr><td><code>GET /ssl-certificates</code></td><td class="m">10 / min</td></tr>
+          <tr><td>Other writes</td><td class="m">60 / min</td></tr>
+          <tr><td>Other reads</td><td class="m">300 / min</td></tr>
+          <tr><td><code>POST /job-runs</code></td><td class="m">2 / day</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:14px;color:var(--mute)">Over the limit: 429 with <code>Retry-After</code>.</p>
+    </div>
+  </div>
+
+  <h3>Status codes</h3>
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(13em,1fr))">
+    <div class="card"><b>400</b>Data not valid, or wrong current password</div>
+    <div class="card"><b>401</b>No token, or user not active</div>
+    <div class="card"><b>403</b>Not an admin</div>
+    <div class="card"><b>404</b>Not found</div>
+    <div class="card"><b>409</b>Duplicate item, or request in progress</div>
+    <div class="card"><b>412</b>Item changed (ETag)</div>
+    <div class="card"><b>422</b>Key reused with a different body</div>
+    <div class="card"><b>429 · 502</b>Too many requests · SSL lookup failed</div>
+  </div>
+</section>
+
+<section id="schema">
+  <h2>Schema: five collections, status is calculated</h2>
+  <div class="scroll"><figure>
+    <svg viewBox="0 0 960 420" role="img" aria-label="Item has an owner that is a User. Activity points to an Item and an actor User. Notification points to a User and an Item. IdempotencyKey is scoped to a User.">
+      <defs><marker id="a4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L8,4L0,8z" fill="currentColor"/></marker></defs>
+      <g id="er"></g>
+      <path class="ln" d="M830,44 V22 H130 V58" marker-end="url(#a4)"/>
+      <text class="t" x="480" y="18" text-anchor="middle">actor</text>
+      <line class="ln" x1="370" y1="161" x2="246" y2="161" marker-end="url(#a4)"/>
+      <text class="t" x="308" y="153" text-anchor="middle">owner</text>
+      <line class="ln" x1="720" y1="85" x2="616" y2="85" marker-end="url(#a4)"/>
+      <text class="t" x="668" y="77" text-anchor="middle">item</text>
+      <line class="ln" x1="720" y1="235" x2="616" y2="235" marker-end="url(#a4)"/>
+      <text class="t" x="668" y="227" text-anchor="middle">item</text>
+      <path class="ln" d="M720,300 H300 V200 H246" marker-end="url(#a4)"/>
+      <text class="t" x="510" y="292" text-anchor="middle">user</text>
+      <line class="ln dash" x1="130" y1="270" x2="130" y2="228" marker-end="url(#a4)"/>
+      <text class="t" x="140" y="252">scope</text>
+    </svg>
+    <figcaption>Arrows point to the referenced collection. Item is in green.</figcaption>
+  </figure></div>
+
+  <h3>Indexes</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Collection</th><th>Index</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>users</td><td><code>{ email }</code> unique</td><td>One account for each email</td></tr>
+      <tr><td>items</td><td><code>{ archivedAt, expiresAt }</code></td><td>Lists, status filters, dashboard</td></tr>
+      <tr><td>items</td><td><code>{ archivedAt, owner, expiresAt }</code></td><td><code>owner=me</code>, <code>owner=unowned</code></td></tr>
+      <tr><td>items</td><td><code>{ type, identifier }</code> unique, partial</td><td>No duplicate active items</td></tr>
+      <tr><td>activities</td><td><code>{ item, createdAt, _id }</code></td><td>Cursor pages of history</td></tr>
+      <tr><td>notifications</td><td><code>{ user, item, threshold, itemExpiresAt }</code> unique</td><td>No duplicate alerts</td></tr>
+      <tr><td>notifications</td><td><code>{ user, createdAt, _id }</code></td><td>Cursor pages of alerts</td></tr>
+      <tr><td>idempotencykeys</td><td><code>{ scope, key }</code> unique · TTL 24 h</td><td>One record for each key. Old keys are deleted.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>No status field.</b> Status changes with time. <code>item.status.js</code> calculates it.</li>
+    <li><b>No renewal collection.</b> A renewal updates the item and adds an activity record.</li>
+    <li><b>Soft delete.</b> <code>archivedAt</code> keeps the history and allows a restore.</li>
+    <li><b>Lowercase identifiers</b> for domains and certificates, so duplicates are found.</li>
+  </ul>
+</section>
+
+<section id="frontend">
+  <h2>Frontend: seven pages, forms in modals</h2>
+  <div class="scroll"><figure>
+    <svg viewBox="0 0 960 280" role="img" aria-label="After login with a JWT, the user enters the app layout with navbar and bell. It holds Dashboard, Items, Users and Settings. Items opens Item detail. Forms open in modals.">
+      <defs><marker id="a5" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L8,4L0,8z" fill="currentColor"/></marker></defs>
+      <rect class="bx" x="20" y="110" width="150" height="60" rx="6"/>
+      <text class="t th nost" x="95" y="137" text-anchor="middle">Login</text><text class="t sub nost" x="95" y="157" text-anchor="middle">/login</text>
+      <line class="ln" x1="170" y1="140" x2="234" y2="140" marker-end="url(#a5)"/>
+      <text class="t" x="203" y="130" text-anchor="middle">JWT</text>
+      <rect class="bx2 dash" x="240" y="16" width="700" height="250" rx="10"/>
+      <text class="t th nost" x="262" y="46">App layout: navbar · bell · logout</text>
+      <rect class="bx" x="262" y="70" width="150" height="60" rx="6" style="fill:var(--em)"/>
+      <text class="t th nost" x="337" y="97" text-anchor="middle" style="fill:#04140d">Dashboard</text><text class="t nost" x="337" y="117" text-anchor="middle" style="fill:#04140d">/</text>
+      <rect class="bx" x="432" y="70" width="150" height="60" rx="6"/>
+      <text class="t th nost" x="507" y="97" text-anchor="middle">Items</text><text class="t sub nost" x="507" y="117" text-anchor="middle">/items</text>
+      <rect class="bx" x="602" y="70" width="150" height="60" rx="6"/>
+      <text class="t th nost" x="677" y="97" text-anchor="middle">Users</text><text class="t sub nost" x="677" y="117" text-anchor="middle">/users · admin</text>
+      <rect class="bx" x="772" y="70" width="150" height="60" rx="6"/>
+      <text class="t th nost" x="847" y="97" text-anchor="middle">Settings</text><text class="t sub nost" x="847" y="117" text-anchor="middle">/settings</text>
+      <rect class="bx" x="432" y="186" width="150" height="60" rx="6"/>
+      <text class="t th nost" x="507" y="213" text-anchor="middle">Item detail</text><text class="t sub nost" x="507" y="233" text-anchor="middle">/items/:itemId</text>
+      <line class="ln" x1="507" y1="130" x2="507" y2="180" marker-end="url(#a5)"/>
+      <text class="t" x="517" y="160">click a row</text>
+      <rect class="bx2 dash" x="262" y="186" width="150" height="60" rx="6"/>
+      <text class="t th nost" x="337" y="213" text-anchor="middle">Modals</text><text class="t sub nost" x="337" y="233" text-anchor="middle">form · renew · confirm</text>
+      <rect class="bx2 dash" x="772" y="186" width="150" height="60" rx="6"/>
+      <text class="t th nost" x="847" y="213" text-anchor="middle">Not found</text><text class="t sub nost" x="847" y="233" text-anchor="middle">*</text>
+    </svg>
+    <figcaption>A dashboard card opens Items with that filter. A bell alert opens its item.</figcaption>
+  </figure></div>
+
+  <div class="two">
+    <div>
+      <h3>Main flows</h3>
+      <table class="stack">
+        <thead><tr><th>Flow</th><th>Steps</th></tr></thead>
+        <tbody>
+          <tr><td>Add SSL item</td><td>Items → Add → domain → Fetch date → Save</td></tr>
+          <tr><td>Renew</td><td>Item detail → Renew → date + note → Save</td></tr>
+          <tr><td>Fix unowned</td><td>Dashboard → Unowned → Edit → set owner</td></tr>
+          <tr><td>Remove user</td><td>Users → Deactivate → items become unowned</td></tr>
+          <tr><td>Read alert</td><td>Bell → alert → item opens, alert is read</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>UI rules</h3>
+      <ul>
+        <li>Filters, sort and page are in the URL.</li>
+        <li>Each page has loading, empty and error states.</li>
+        <li>Status has a colour and a text label.</li>
+        <li>On a 401, go to <code>/login?next=…</code>.</li>
+        <li>The form creates one <code>Idempotency-Key</code> and reuses it on retry.</li>
+        <li>Search waits 300 ms. The bell refreshes every 60 s.</li>
+        <li>Data: TanStack Query (<code>useQuery</code>, <code>useMutation</code>, <code>invalidateQueries</code>).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="files">
+  <h2>File structure: one folder for each feature</h2>
+  <div class="two">
+<pre>lapse/
+├── CLAUDE.md · README.md
+├── .github/workflows/ci.yml
+├── docs/  api.md · code0-log.md
+├── server/
+│   ├── scripts/seedAdmin.js
+│   ├── tests/
+│   └── src/
+│       ├── server.js · app.js · routes.js
+│       ├── config/      env · db
+│       ├── lib/         mailer
+│       ├── middleware/  auth · validate · rate limits
+│       │                errors · idempotency/
+│       ├── utils/       ApiError · pagination
+│       └── modules/
+│           ├── sessions/    ├── users/
+│           ├── items/       ├── activities/
+│           ├── notifications/ ├── sslCertificates/
+│           ├── dashboard/   └── jobRuns/
+└── client/src/
+    ├── api/         httpClient + hooks
+    ├── context/     AuthContext
+    ├── pages/       7 pages
+    ├── components/  ui · layout · items
+    └── utils/</pre>
+    <div>
+      <h3>Each module has the same files</h3>
+      <table class="stack">
+        <thead><tr><th>File</th><th>Job</th></tr></thead>
+        <tbody>
+          <tr><td><code>item.model.js</code></td><td>Mongoose schema and indexes</td></tr>
+          <tr><td><code>item.schemas.js</code></td><td>Zod rules for requests</td></tr>
+          <tr><td><code>item.routes.js</code></td><td>Routes and middleware</td></tr>
+          <tr><td><code>item.controller.js</code></td><td>Reads the request, sends the response</td></tr>
+          <tr><td><code>item.service.js</code></td><td>Business logic and database calls</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:14px;color:var(--mute)"><code>app.js</code> and <code>server.js</code> are separate, so tests load the app without a server.</p>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>Known limits and future work</h2>
+  <div class="two">
+    <ul>
+      <li>Rate limit counters are in memory. They work with one server only.</li>
+      <li>The JWT is in localStorage. An XSS attack can read it.</li>
+      <li>One team only. No organizations.</li>
+    </ul>
+    <ul>
+      <li>TypeScript</li>
+      <li>Slack alerts and WHOIS domain checks</li>
+      <li>Refresh tokens in httpOnly cookies</li>
+      <li>Redis for rate limits</li>
+    </ul>
+  </div>
+</section>
+
+<footer>Lapse technical design · v1 · Frigga Cloud take-home assignment</footer>
+</div>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const routes = [
+    ['POST','/sessions','Log in. Returns a JWT.','All'],
+    ['GET','/users/me','Get my profile','User'],
+    ['PATCH','/users/me','Change settings or password','User'],
+    ['GET','/users','List users','User'],
+    ['POST','/users','Add a user','Admin'],
+    ['PATCH','/users/{userId}','Deactivate or reactivate','Admin'],
+    ['GET','/items','List, filter, sort, page','User'],
+    ['POST','/items','Add an item','User'],
+    ['GET','/items/{itemId}','Get one item + ETag','User'],
+    ['PATCH','/items/{itemId}','Change, or restore (admin)','User'],
+    ['DELETE','/items/{itemId}','Archive','Admin'],
+    ['POST','/items/{itemId}/renewals','Renew','User'],
+    ['GET','/items/{itemId}/activities','History (cursor)','User'],
+    ['GET','/users/me/notifications','My alerts + unreadCount','User'],
+    ['PATCH','/users/me/notifications/{notificationId}','Mark as read','User'],
+    ['GET','/ssl-certificates/{domain}','Live SSL expiry date','User'],
+    ['GET','/dashboard','Counts + next to expire','User'],
+    ['POST','/job-runs','Daily job','Secret key']
+  ];
+  document.getElementById('routes').innerHTML = routes.map(([m, r, f, a]) =>
+    `<tr><td data-l="Method" class="m">${esc(m)}</td><td data-l="Route"><code>${esc(r)}</code></td><td data-l="Function">${esc(f)}</td><td data-l="Access">${esc(a)}</td></tr>`).join('');
+
+  const boxes = [
+    ['User', 20, 64, 220, ['name', 'email · unique', 'passwordHash · hidden', 'role: admin | member', 'isActive', 'emailAlerts'], false],
+    ['Item', 370, 44, 240, ['name', 'type (6 values)', 'identifier', 'expiresAt', 'owner → User', 'alertDays [30, 7, 1]', 'autoCheck', 'archivedAt', 'version (ETag)'], true],
+    ['Activity', 720, 44, 220, ['item → Item', 'actor → User | system', 'action', 'changes { from, to }'], false],
+    ['Notification', 720, 210, 220, ['user → User', 'item → Item', 'threshold (0 = expired)', 'itemExpiresAt', 'readAt', 'emailedAt'], false],
+    ['IdempotencyKey', 20, 270, 220, ['scope + key', 'requestHash', 'state', 'response', 'TTL: 24 hours'], false]
+  ];
+  document.getElementById('er').innerHTML = boxes.map(([name, x, y, w, fields, lead]) => {
+    const h = 30 + fields.length * 19 + 12;
+    const fill = lead ? ' style="fill:var(--em)"' : '';
+    const ink = lead ? ' style="fill:#04140d"' : '';
+    return `<rect class="bx" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"${fill}/>` +
+      `<line class="ln" x1="${x}" y1="${y + 30}" x2="${x + w}" y2="${y + 30}"/>` +
+      `<text class="t th nost" x="${x + 12}" y="${y + 20}"${ink}>${esc(name)}</text>` +
+      fields.map((f, i) => `<text class="t nost" x="${x + 12}" y="${y + 47 + i * 19}"${ink}>${esc(f)}</text>`).join('');
+  }).join('');
+
+  const labelCells = () => {
+    for (const cell of document.querySelectorAll('.stack td:not([data-l])')) {
+      let i = 0, p = cell;
+      while ((p = p.previousElementSibling)) i += p.colSpan;
+      cell.dataset.l = cell.closest('table').rows[0].cells[i]?.textContent || '';
+    }
+  };
+  labelCells();
+}
+</script>
+</body>
+</html>
