@@ -7,6 +7,29 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
 
+const DEMO_ACCOUNT = {
+  email: import.meta.env.VITE_DEMO_EMAIL,
+  password: import.meta.env.VITE_DEMO_PASSWORD,
+};
+const hasDemoAccount = Boolean(DEMO_ACCOUNT.email && DEMO_ACCOUNT.password);
+
+function DemoAccount({ disabled, onUse }) {
+  return (
+    <div className="mt-6 rounded-xl border border-dashed bg-secondary/60 p-4 text-sm">
+      <p className="font-medium">Demo account</p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-muted-foreground">Email</dt>
+        <dd className="truncate font-mono">{DEMO_ACCOUNT.email}</dd>
+        <dt className="text-muted-foreground">Password</dt>
+        <dd className="truncate font-mono">{DEMO_ACCOUNT.password}</dd>
+      </dl>
+      <Button variant="outline" className="mt-3 h-10 w-full" disabled={disabled} onClick={onUse}>
+        Log in as demo user
+      </Button>
+    </div>
+  );
+}
+
 export function LoginPage() {
   const { user, logIn } = useAuth();
   const navigate = useNavigate();
@@ -16,18 +39,22 @@ export function LoginPage() {
 
   if (user) return <Navigate to={location.state?.from ?? '/'} replace />;
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  async function logInWith(credentials) {
     setIsSubmitting(true);
     setError(null);
     try {
-      await logIn({ email: form.get('email'), password: form.get('password') });
+      await logIn(credentials);
       navigate(location.state?.from ?? '/', { replace: true });
     } catch (loginError) {
       setError(loginError);
       setIsSubmitting(false);
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    logInWith({ email: form.get('email'), password: form.get('password') });
   }
 
   return (
@@ -72,6 +99,10 @@ export function LoginPage() {
             {isSubmitting ? 'Logging in…' : 'Log in'}
           </Button>
         </form>
+
+        {hasDemoAccount ? (
+          <DemoAccount disabled={isSubmitting} onUse={() => logInWith(DEMO_ACCOUNT)} />
+        ) : null}
       </div>
     </main>
   );

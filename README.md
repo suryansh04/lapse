@@ -118,6 +118,8 @@ cp .env.example .env        # VITE_API_URL=http://localhost:4000/api/v1
 npm run dev                 # http://localhost:5173
 ```
 
+To show a demo login on the login page (for evaluators), set `VITE_DEMO_EMAIL` and `VITE_DEMO_PASSWORD` to an existing account. Leave them empty to hide it.
+
 **3. Daily job (optional).** Run the alerts and certificate check by hand:
 
 ```bash
