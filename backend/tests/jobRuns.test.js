@@ -2,14 +2,15 @@ import { api, authHeader, createTestUser, useTestDatabase } from './setup.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { jobRunLimiter } from '../src/middleware/rateLimiters.js';
+import { dailyJobKey } from '../src/utils/dailyJobKey.js';
 import { Activity } from '../src/modules/activities/activity.model.js';
 import { Item } from '../src/modules/items/item.model.js';
 import { findDueThreshold, runDailyJob } from '../src/modules/jobRuns/jobRun.service.js';
 import { Notification } from '../src/modules/notifications/notification.model.js';
+import { DAY_MS } from '../src/modules/items/item.status.js';
 
 useTestDatabase();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-12-12T09:00:00Z');
 const daysAfterNow = (days) => new Date(NOW.getTime() + days * DAY_MS);
 const JOB_SECRET = process.env.JOB_SECRET;
@@ -18,7 +19,7 @@ let admin;
 let member;
 
 beforeEach(async () => {
-  jobRunLimiter.resetKey('job');
+  jobRunLimiter.resetKey(dailyJobKey());
   admin = await createTestUser({ role: 'admin' });
   member = await createTestUser();
 });
@@ -160,8 +161,8 @@ describe('POST /api/v1/job-runs', () => {
     const first = await runJob();
     const second = await runJob();
 
-    assert.equal(first.status, 201);
-    assert.equal(second.status, 201);
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
     assert.equal(second.headers['idempotent-replayed'], 'true');
     assert.deepEqual(second.body, first.body);
   });

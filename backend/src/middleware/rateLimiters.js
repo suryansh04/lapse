@@ -1,4 +1,5 @@
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { dailyJobKey } from '../utils/dailyJobKey.js';
 
 const MINUTE_MS = 60_000;
 
@@ -35,11 +36,12 @@ export const sslLookupLimiter = createLimiter({
   keyGenerator: byUser,
 });
 
-// The daily job runs once a day; two allows one manual retry.
+// The daily job runs once a day; two allows one manual retry. The key is the UTC day,
+// so yesterday's calls never block today's run.
 export const jobRunLimiter = createLimiter({
   windowMs: 24 * 60 * MINUTE_MS,
   limit: 2,
-  keyGenerator: () => 'job',
+  keyGenerator: dailyJobKey,
 });
 
 const readLimiter = createLimiter({ windowMs: MINUTE_MS, limit: 300, keyGenerator: byUser });

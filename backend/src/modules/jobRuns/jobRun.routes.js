@@ -4,12 +4,13 @@ import { idempotency } from '../../middleware/idempotency/idempotency.js';
 import { jobRunLimiter } from '../../middleware/rateLimiters.js';
 import { requireJobSecret } from '../../middleware/requireJobSecret.js';
 import { validateRequest } from '../../middleware/validateRequest.js';
+import { dailyJobKey } from '../../utils/dailyJobKey.js';
 import { createJobRun } from './jobRun.controller.js';
 
 // The UTC date is the idempotency key, so the job runs at most once per day,
 // even if the scheduler retries.
 function useDailyIdempotencyKey(req, _res, next) {
-  req.headers['idempotency-key'] = `daily-${new Date().toISOString().slice(0, 10)}`;
+  req.headers['idempotency-key'] = dailyJobKey();
   next();
 }
 

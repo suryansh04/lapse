@@ -1,11 +1,11 @@
 import { sendEmail } from '../../lib/mailer.js';
 import { logActivity } from '../activities/activity.service.js';
 import { Item } from '../items/item.model.js';
+import { DAY_MS } from '../items/item.status.js';
 import { Notification } from '../notifications/notification.model.js';
 import { lookupCertificate } from '../sslCertificates/sslCertificate.service.js';
 import { User } from '../users/user.model.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ALERT_DAYS = 365;
 const SSL_CHECKS_AT_ONCE = 5;
 const EMAIL_RETRY_DAYS = 7;
@@ -113,7 +113,7 @@ function describeAlert(notification) {
   return { subject, text: `${subject}.\n\nExpiry date: ${date}\nType: ${item.type}\n` };
 }
 
-async function sendPendingEmails(now) {
+async function sendPendingEmails(now, sendAlertEmail) {
   const pending = await Notification.find({
     emailedAt: null,
     createdAt: { $gte: new Date(now.getTime() - EMAIL_RETRY_DAYS * DAY_MS) },
@@ -122,13 +122,19 @@ async function sendPendingEmails(now) {
     .populate('item', 'name type identifier expiresAt archivedAt');
 
   const summary = { sent: 0, skipped: 0, failed: 0 };
+  // An alert for an old expiry date is out of date once the item is renewed.
   const deliverable = pending.filter(
-    ({ user, item }) => user?.isActive && user.emailAlerts && item && !item.archivedAt,
+    ({ user, item, itemExpiresAt }) =>
+      user?.isActive &&
+      user.emailAlerts &&
+      item &&
+      !item.archivedAt &&
+      item.expiresAt.getTime() === itemExpiresAt.getTime(),
   );
 
   for (const notification of deliverable) {
     try {
-      const { sent } = await sendEmail({
+      const { sent } = await sendAlertEmail({
         to: notification.user.email,
         ...describeAlert(notification),
       });
@@ -147,10 +153,15 @@ async function sendPendingEmails(now) {
   return summary;
 }
 
-// checkCertificate is a parameter so tests can run the job without the internet.
-export async function runDailyJob({ now = new Date(), checkCertificate = lookupCertificate } = {}) {
+// checkCertificate and sendAlertEmail are parameters so tests can run the job without
+// the internet or an email server.
+export async function runDailyJob({
+  now = new Date(),
+  checkCertificate = lookupCertificate,
+  sendAlertEmail = sendEmail,
+} = {}) {
   const ssl = await refreshSslCertificates(now, checkCertificate);
   const notificationsCreated = await createDueNotifications(now);
-  const emails = await sendPendingEmails(now);
+  const emails = await sendPendingEmails(now, sendAlertEmail);
   return { ranAt: now.toISOString(), ssl, notificationsCreated, emails };
 }
