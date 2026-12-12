@@ -12,7 +12,7 @@
 ![Express 5](https://img.shields.io/badge/Express-5-000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-13aa52?style=flat-square&logo=mongodb&logoColor=white)
 
-**[Live demo](https://lapse-flame.vercel.app)** · **[Features](#features)** · **[How it works](#how-it-works)** · **[Run locally](#run-locally)** · **[Code0](#built-with-code0)**
+**[Live demo](https://lapse-flame.vercel.app)** · **[Features](#features)** · **[How it works](#how-it-works)** · **[Run locally](#run-locally)** · **[Limitations](#known-limitations)** · **[Code0](#built-with-code0)**
 
 </div>
 
@@ -85,7 +85,7 @@ Full API reference: [docs/api.md](docs/api.md). Diagram source: [architecture.ex
 | Frontend | React 19, React Router, Vite, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, axios |
 | Backend | Node.js, Express 5, Mongoose, Zod, JWT, bcryptjs, Helmet, Nodemailer, express-rate-limit |
 | Database | MongoDB Atlas |
-| Quality | 122 backend tests (Node test runner + mongodb-memory-server), 44 frontend tests (Vitest + Testing Library), ESLint, Prettier, GitHub Actions CI |
+| Quality | 130 backend tests (Node test runner + mongodb-memory-server), 44 frontend tests (Vitest + Testing Library), ESLint, Prettier, GitHub Actions CI |
 | Hosting | Vercel (frontend), Render (API), Atlas (database); the API and database both run in Singapore |
 
 ## Run locally
@@ -139,6 +139,16 @@ curl -X POST http://localhost:4000/api/v1/job-runs -H "X-Job-Secret: <JOB_SECRET
 2. **Render:** a web service with root `backend`, start command `npm start`, and the `backend/.env` values (`NODE_ENV=production`; no `ADMIN_*` needed).
 3. **Vercel:** a project with root `frontend` and the `frontend/.env` values. Then set `CLIENT_ORIGIN` on Render to the Vercel URL.
 4. **GitHub:** add the `JOB_SECRET` repository secret, and point the URL in [daily-job.yml](.github/workflows/daily-job.yml) at your API.
+
+## Known limitations
+
+| Area | Limitation |
+|---|---|
+| Sessions | A login token stays valid for its full lifetime (1 day by default). Logging out or changing the password does not end other sessions. The token is kept in `localStorage`. |
+| Accounts | There is no sign-up and no password reset. An admin creates accounts, and a forgotten password needs a new account. |
+| Access | Every user sees all items and users, and any user can edit any item. Only archive, restore and user management are admin-only. There are no teams. |
+| Alerts | The job runs once a day (02:30 UTC), so an alert can arrive up to a day after its threshold. Without SMTP settings, only in-app alerts work; the live demo has no SMTP. |
+| Hosting | The free Render plan sleeps when idle, so the first request can take up to a minute. GitHub pauses scheduled workflows after 60 days without commits. |
 
 ## Project structure
 
