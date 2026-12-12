@@ -85,7 +85,7 @@ Full API reference: [docs/api.md](docs/api.md). Diagram source: [architecture.ex
 | Frontend | React 19, React Router, Vite, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, axios |
 | Backend | Node.js, Express 5, Mongoose, Zod, JWT, bcryptjs, Helmet, Nodemailer, express-rate-limit |
 | Database | MongoDB Atlas |
-| Quality | 130 backend tests (Node test runner + mongodb-memory-server), 44 frontend tests (Vitest + Testing Library), ESLint, Prettier, GitHub Actions CI |
+| Quality | 130 backend tests (Node test runner + mongodb-memory-server), 51 frontend tests (Vitest + Testing Library), ESLint, Prettier, GitHub Actions CI |
 | Hosting | Vercel (frontend), Render (API), Atlas (database); the API and database both run in Singapore |
 
 ## Run locally
