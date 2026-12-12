@@ -223,6 +223,29 @@ export async function updateItem({ itemId, changes, actor, expectedVersion }) {
   return updated;
 }
 
+export async function renewItem({ itemId, newExpiresAt, note, actor, expectedVersion }) {
+  const item = await findItemOrThrow(itemId);
+  assertVersionMatches(item, expectedVersion);
+
+  if (item.archivedAt) {
+    throw ApiError.conflict('ITEM_ARCHIVED', 'Restore this item before you renew it');
+  }
+  if (newExpiresAt <= item.expiresAt) {
+    throw ApiError.badRequest('Request data is not valid', 'VALIDATION_ERROR', [
+      { field: 'body.newExpiresAt', message: 'Must be later than the current expiry date' },
+    ]);
+  }
+
+  const renewed = await saveItemChanges(item, { expiresAt: newExpiresAt });
+  await logActivity({
+    itemId: item._id,
+    actorId: actor.id,
+    action: 'renewed',
+    changes: { expiresAt: { from: item.expiresAt, to: newExpiresAt }, note: note ?? null },
+  });
+  return renewed;
+}
+
 export async function archiveItem(itemId, actor) {
   const archived = await Item.findOneAndUpdate(
     { _id: itemId, archivedAt: null },

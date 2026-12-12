@@ -5,6 +5,7 @@ import { validateRequest } from '../../middleware/validateRequest.js';
 import * as itemController from './item.controller.js';
 import {
   createItemSchema,
+  createRenewalSchema,
   itemIdParamsSchema,
   listItemsQuerySchema,
   updateItemSchema,
@@ -38,4 +39,10 @@ itemRoutes.delete(
   requireAdmin,
   validateRequest({ params: itemIdParamsSchema }),
   itemController.archiveItem,
+);
+itemRoutes.post(
+  '/items/:itemId/renewals',
+  validateRequest({ params: itemIdParamsSchema, body: createRenewalSchema }),
+  idempotency,
+  itemController.createRenewal,
 );

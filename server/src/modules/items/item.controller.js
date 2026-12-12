@@ -32,6 +32,19 @@ export async function updateItem(req, res) {
   sendItem(res, 200, item);
 }
 
+export async function createRenewal(req, res) {
+  const { itemId } = req.validated.params;
+  const item = await itemService.renewItem({
+    itemId,
+    ...req.validated.body,
+    actor: req.user,
+    expectedVersion: readExpectedVersion(req),
+  });
+  // A renewal changes the item; there is no separate renewal resource to point to.
+  res.location(`/api/v1/items/${itemId}`);
+  sendItem(res, 201, item);
+}
+
 export async function archiveItem(req, res) {
   await itemService.archiveItem(req.validated.params.itemId, req.user);
   res.status(204).end();

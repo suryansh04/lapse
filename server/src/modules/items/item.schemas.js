@@ -8,7 +8,7 @@ const END_OF_DAY_UTC = 'T23:59:59.999Z';
 
 // A date without a time means "the whole day", so it is stored as the end of that day in UTC.
 // Otherwise an item due on 15 Dec would show as expired on the morning of 15 Dec.
-const expiresAtSchema = z
+export const expiresAtSchema = z
   .union([z.iso.date(), z.iso.datetime({ offset: true })])
   .transform((value) => new Date(value.length === 10 ? `${value}${END_OF_DAY_UTC}` : value));
 
@@ -59,6 +59,11 @@ export const updateItemSchema = z
     (body) => body.archived === undefined || Object.keys(body).length === 1,
     'Send archived: false on its own to restore an item',
   );
+
+export const createRenewalSchema = z.strictObject({
+  newExpiresAt: expiresAtSchema,
+  note: z.string().trim().max(500).optional(),
+});
 
 const commaSeparated = (allowedValues) =>
   z
